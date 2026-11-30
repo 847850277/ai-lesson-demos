@@ -10,8 +10,8 @@
 
 ## 访问地址
 
-部署完成后可通过以下地址访问：
+由于个人主站已绑定自定义域名 `zhengpengde.vip`，本项目站点自动挂载在其子路径下（访问 `https://847850277.github.io/ai-lesson-demos/` 也会自动跳转）：
 
-- 首页：`https://847850277.github.io/ai-lesson-demos/`
-- 滑动窗口逐格算：`https://847850277.github.io/ai-lesson-demos/digit-window.html`
-- 九个权重怎样学：`https://847850277.github.io/ai-lesson-demos/learning-nine-weights.html`
+- 首页：https://zhengpengde.vip/ai-lesson-demos/
+- 滑动窗口逐格算：https://zhengpengde.vip/ai-lesson-demos/digit-window.html
+- 九个权重怎样学：https://zhengpengde.vip/ai-lesson-demos/learning-nine-weights.html
