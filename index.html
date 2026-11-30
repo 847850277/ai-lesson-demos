@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI 原理小课 · 互动动画演示</title>
+  <meta name="description" content="《AI 原理小课》第五期配套互动动画：动手滑一滑 3×3 卷积小窗口，看懂 9 个数怎样找到边缘与怎样通过误差学会规则。">
+  <style>
+    :root {
+      --bg: #06152a;
+      --surface: #11223a;
+      --surface-hover: #172d4c;
+      --border: #254063;
+      --ink: #f1f5ff;
+      --muted: #a9bad0;
+      --accent: #71e1ce;
+      --blue: #79adff;
+      --gold: #ffcf78;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 40px 20px 64px;
+    }
+    .pill {
+      display: inline-block;
+      padding: 4px 14px;
+      border-radius: 999px;
+      border: 1.5px solid var(--accent);
+      color: var(--accent);
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      margin-bottom: 16px;
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(28px, 5vw, 42px);
+      line-height: 1.25;
+      font-weight: 800;
+    }
+    h1 span { color: var(--accent); }
+    .lead {
+      margin: 0 0 32px;
+      color: var(--muted);
+      font-size: 16px;
+      max-width: 680px;
+    }
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin: 0 0 14px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      background: var(--surface-hover);
+      border-color: var(--accent);
+    }
+    .card.primary { border-color: rgba(113, 225, 206, 0.55); }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+    }
+    .tag.main { background: rgba(113, 225, 206, 0.14); color: var(--accent); }
+    .tag.extra { background: rgba(255, 207, 120, 0.14); color: var(--gold); }
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 22px;
+      line-height: 1.35;
+    }
+    .card p {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 15px;
+      flex: 1;
+    }
+    .steps {
+      margin: 0 0 18px;
+      padding: 12px 14px;
+      background: rgba(6, 21, 42, 0.65);
+      border-radius: 12px;
+      font-size: 14px;
+      color: #d6e4f7;
+    }
+    .steps strong { color: var(--gold); }
+    .cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      background: var(--accent);
+      color: #06152a;
+    }
+    .card.extra .cta {
+      background: transparent;
+      color: var(--gold);
+      border: 1.5px solid var(--gold);
+    }
+    .note {
+      margin-top: 28px;
+      padding: 16px 18px;
+      border-radius: 14px;
+      background: rgba(17, 34, 58, 0.7);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .note strong { color: var(--ink); }
+    footer {
+      margin-top: 32px;
+      color: #7c93b0;
+      font-size: 13px;
+      text-align: center;
+    }
+    @media (max-width: 520px) {
+      .wrap { padding: 24px 14px 44px; }
+      .card { padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="pill">AI 原理小课 · 配套互动动画</div>
+    <h1>动手滑一滑，看懂 <span>3×3 小窗口</span></h1>
+    <p class="lead">
+      配合《AI 原理小课》第五期《9 个数，怎样一步步把边缘算出来？》使用。手机和电脑均可直接打开，无需安装，建议按顺序体验下面两个交互演示。
+    </p>
+
+    <div class="section-title">第五期配套学习顺序</div>
+    <section class="grid">
+      <a class="card primary" href="./digit-window.html">
+        <span class="tag main">01 · 正片配套练习（推荐先看）</span>
+        <h2>小窗口，怎样找到笔画？</h2>
+        <p>
+          把 28×28 黑白数字图里的 3×3 小窗口放大，一格一格看清“取出九格 → 对应相乘 → 全部相加 → 写下结果 → 窗口移动”的完整过程。
+        </p>
+        <div class="steps">
+          <strong>动手任务：</strong>切到数字 <strong>4</strong>（与第五期正片同款），先慢算一格，再扫描整图，最后切换竖边／横边模板对比结果变化。
+        </div>
+        <span class="cta">打开互动动画 →</span>
+      </a>
+
+      <a class="card extra" href="./learning-nine-weights.html">
+        <span class="tag extra">02 · 选学拓展（规则数字从哪来）</span>
+        <h2>这 9 个数，怎样学会？</h2>
+        <p>
+          从随机小数起步，体验“算分 → 对答案 → 调数字 → 再算”的权重调整过程，连续练习 60 次观察误差怎样一步步变小。
+        </p>
+        <div class="steps">
+          <strong>边界说明：</strong>这是用 6 种小图案和人工给定目标分做的机制入门演示，有真实数值更新，但不是完整的手写数字识别模型。
+        </div>
+        <span class="cta">打开选学动画 →</span>
+      </a>
+    </section>
+
+    <div class="note">
+      <strong>使用小提示：</strong>页面纯静态运行，不收集任何数据；手机端建议竖屏直接滑动，横屏观看网格视野更宽。
+    </div>
+
+    <footer>AI 原理小课 · 交互式原理演示站点</footer>
+  </main>
+</body>
+</html>
