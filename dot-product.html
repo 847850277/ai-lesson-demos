@@ -1911,13 +1911,34 @@ html&gt;body{padding:0}&lt;/style&gt;
     #dotlab-1201 .dp-shop-table th { font-weight:500; }
     #dotlab-1201 .dp-shop-table td { font-variant-numeric:tabular-nums; }
     #dotlab-1201 .dp-ledger span[data-active=&quot;true&quot;] { font-weight:500; text-decoration:underline; text-underline-offset:4px; }
-    #dotlab-1201 .dp-plot { width:100%; height:310px; display:block; overflow:visible; }
+    #dotlab-1201 .dp-bridge { padding:10px 12px; border-radius:10px; background:var(--card); border:1px solid var(--border); font-size:var(--font-size-small); line-height:1.55; }
+    #dotlab-1201 .dp-bridge strong { font-weight:600; }
+    #dotlab-1201 .dp-plot { width:100%; height:320px; display:block; overflow:visible; }
     #dotlab-1201 .dp-plot text { fill:var(--foreground); font-family:inherit; }
-    #dotlab-1201 .dp-swatch { display:inline-block; width:22px; height:3px; vertical-align:middle; background:var(--viz-series-1); margin-inline-end:5px; }
-    #dotlab-1201 .dp-swatch-b { background:var(--viz-series-2); }
+    #dotlab-1201 .dp-swatch { display:inline-block; width:20px; height:3px; vertical-align:middle; background:var(--viz-series-1); margin-inline-end:5px; border-radius:2px; }
+    #dotlab-1201 .dp-swatch-b { background:repeating-linear-gradient(90deg,var(--viz-series-2) 0 6px,transparent 6px 9px); }
+    #dotlab-1201 .dp-swatch-proj { height:5px; background:linear-gradient(90deg,var(--green) 0 50%,var(--red) 50% 100%); }
+    #dotlab-1201 .dp-legend-items { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; }
+    #dotlab-1201 .dp-geo-status { display:grid; gap:8px; padding:12px 14px; border-radius:10px; background:var(--card); border:1px solid var(--border); }
+    #dotlab-1201 .dp-geo-status-top { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
+    #dotlab-1201 .dp-status-pill { display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; font-size:var(--font-size-small); font-weight:600; background:var(--muted); color:var(--foreground); }
+    #dotlab-1201 .dp-status-pill[data-sign=&quot;positive&quot;] { background:color-mix(in srgb,var(--green) 16%,var(--background)); color:var(--green); }
+    #dotlab-1201 .dp-status-pill[data-sign=&quot;negative&quot;] { background:color-mix(in srgb,var(--red) 16%,var(--background)); color:var(--red); }
+    #dotlab-1201 .dp-geo-sense { font-size:var(--font-size-small); color:var(--muted-foreground); }
+    #dotlab-1201 .dp-meter-wrap { display:grid; gap:4px; }
+    #dotlab-1201 .dp-meter-track { position:relative; height:12px; border-radius:999px; background:var(--muted); overflow:hidden; }
+    #dotlab-1201 .dp-meter-zero { position:absolute; left:50%; top:0; bottom:0; width:2px; transform:translateX(-1px); background:var(--muted-foreground); opacity:.65; z-index:2; }
+    #dotlab-1201 .dp-meter-cap { position:absolute; top:1px; bottom:1px; border-inline:1.5px dashed color-mix(in srgb,var(--foreground) 28%,transparent); pointer-events:none; z-index:1; }
+    #dotlab-1201 .dp-meter-fill { position:absolute; top:0; bottom:0; left:50%; width:0; transition:width .12s linear,left .12s linear; }
+    #dotlab-1201 .dp-meter-fill[data-sign=&quot;positive&quot;] { background:var(--green); border-radius:0 999px 999px 0; }
+    #dotlab-1201 .dp-meter-fill[data-sign=&quot;negative&quot;] { background:var(--red); border-radius:999px 0 0 999px; }
+    #dotlab-1201 .dp-meter-labels { display:flex; justify-content:space-between; font-size:12px; color:var(--muted-foreground); font-variant-numeric:tabular-nums; }
     #dotlab-1201 .dp-geo-controls { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:calc(var(--font-size-base)*1); }
     #dotlab-1201 .dp-geo-controls label { display:grid; gap:calc(var(--font-size-base)*.5); min-width:0; }
-    #dotlab-1201 .dp-caption { display:flex; flex-wrap:wrap; justify-content:space-between; gap:calc(var(--font-size-base)*.5); }
+    #dotlab-1201 .dp-caption { display:flex; flex-wrap:wrap; justify-content:space-between; gap:calc(var(--font-size-base)*.5); align-items:center; }
+    #dotlab-1201 .dp-angle-btn[aria-pressed=&quot;true&quot;] { border-color:var(--primary); background:var(--accent); color:var(--accent-foreground); font-weight:600; }
+    #dotlab-1201 .dp-geo-breakdown { display:grid; gap:6px; padding:10px 12px; border-radius:10px; background:var(--card); border:1px solid var(--border); font-size:var(--font-size-small); }
+    #dotlab-1201 .dp-geo-row-label { font-weight:600; color:var(--foreground); margin-inline-end:6px; }
     @media(max-width:560px) {
       #dotlab-1201 .dp-matrices { grid-template-columns:repeat(2,minmax(0,1fr)); }
       #dotlab-1201 .dp-products-group { grid-column:1/-1; }
@@ -2001,33 +2022,64 @@ html&gt;body{padding:0}&lt;/style&gt;
   &lt;/div&gt;
 
   &lt;div id=&quot;dp-geo&quot; class=&quot;dp-panel&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;dp-tab-geo&quot; hidden&gt;
+    &lt;div class=&quot;dp-bridge&quot;&gt;
+      &lt;strong&gt;怎么看这张图？&lt;/strong&gt; 2 个数就能画成一根箭头（第 ② 页的 9 格像素是 9 维箭头，道理一样）。把 &lt;strong&gt;a&lt;/strong&gt; 当成模板标准方向，从正上方把 &lt;strong&gt;b&lt;/strong&gt; 照到 &lt;strong&gt;a&lt;/strong&gt; 上落出一段&lt;strong&gt;影子&lt;/strong&gt;：&lt;strong&gt;点积 ＝ a 的长度 × b 落在 a 上的影子&lt;/strong&gt;（顺着为正、垂直为 0、反向为负）。
+    &lt;/div&gt;
     &lt;div class=&quot;dp-caption&quot;&gt;
-      &lt;span&gt;&lt;span class=&quot;dp-swatch&quot;&gt;&lt;/span&gt;a 实线　&lt;span class=&quot;dp-swatch dp-swatch-b&quot;&gt;&lt;/span&gt;b 虚线&lt;/span&gt;
+      &lt;span class=&quot;dp-legend-items&quot;&gt;
+        &lt;span&gt;&lt;span class=&quot;dp-swatch&quot;&gt;&lt;/span&gt;a（标准方向）&lt;/span&gt;
+        &lt;span&gt;&lt;span class=&quot;dp-swatch dp-swatch-b&quot;&gt;&lt;/span&gt;b（输入方向）&lt;/span&gt;
+        &lt;span&gt;&lt;span class=&quot;dp-swatch dp-swatch-proj&quot;&gt;&lt;/span&gt;b 落在 a 上的影子&lt;/span&gt;
+      &lt;/span&gt;
       &lt;span class=&quot;text-small&quot;&gt;二维示意 · 九格数据是九维&lt;/span&gt;
     &lt;/div&gt;
-    &lt;svg id=&quot;dp-plot&quot; class=&quot;dp-plot&quot; role=&quot;img&quot; aria-label=&quot;两个二维向量及它们的夹角&quot;&gt;&lt;/svg&gt;
+    &lt;svg id=&quot;dp-plot&quot; class=&quot;dp-plot&quot; role=&quot;img&quot; aria-label=&quot;两个二维向量、夹角以及 b 在 a 方向上的投影影子&quot;&gt;&lt;/svg&gt;
+    &lt;div class=&quot;dp-geo-status&quot;&gt;
+      &lt;div class=&quot;dp-geo-status-top&quot;&gt;
+        &lt;span id=&quot;dp-geo-badge&quot; class=&quot;dp-status-pill&quot; data-sign=&quot;positive&quot;&gt;&lt;/span&gt;
+        &lt;div class=&quot;viz-row tabular-nums&quot;&gt;
+          &lt;output id=&quot;dp-geo-dot&quot; class=&quot;dp-total&quot;&gt;&lt;/output&gt;
+          &lt;output id=&quot;dp-geo-cos&quot; class=&quot;text-small&quot;&gt;&lt;/output&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div id=&quot;dp-geo-sense&quot; class=&quot;dp-geo-sense&quot;&gt;&lt;/div&gt;
+      &lt;div class=&quot;dp-meter-wrap&quot; aria-hidden=&quot;true&quot;&gt;
+        &lt;div class=&quot;dp-meter-track&quot;&gt;
+          &lt;div id=&quot;dp-meter-cap&quot; class=&quot;dp-meter-cap&quot;&gt;&lt;/div&gt;
+          &lt;div id=&quot;dp-meter-fill&quot; class=&quot;dp-meter-fill&quot; data-sign=&quot;positive&quot;&gt;&lt;/div&gt;
+          &lt;div class=&quot;dp-meter-zero&quot;&gt;&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;dp-meter-labels&quot;&gt;
+          &lt;span&gt;−16（最强反向）&lt;/span&gt;
+          &lt;span&gt;0（垂直无关）&lt;/span&gt;
+          &lt;span&gt;+16（最强同向）&lt;/span&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
     &lt;div class=&quot;dp-geo-controls&quot;&gt;
       &lt;label class=&quot;form-label&quot; for=&quot;dp-angle&quot;&gt;&lt;span&gt;夹角 θ：&lt;output id=&quot;dp-angle-label&quot;&gt;&lt;/output&gt;&lt;/span&gt;
         &lt;input id=&quot;dp-angle&quot; class=&quot;form-range&quot; type=&quot;range&quot; min=&quot;0&quot; max=&quot;180&quot; step=&quot;1&quot; value=&quot;45&quot;&gt;
       &lt;/label&gt;
-      &lt;label class=&quot;form-label&quot; for=&quot;dp-length-a&quot;&gt;&lt;span&gt;a 的长度：&lt;output id=&quot;dp-a-label&quot;&gt;&lt;/output&gt;&lt;/span&gt;
+      &lt;label class=&quot;form-label&quot; for=&quot;dp-length-a&quot;&gt;&lt;span&gt;a 的长度（标准权重）：&lt;output id=&quot;dp-a-label&quot;&gt;&lt;/output&gt;&lt;/span&gt;
         &lt;input id=&quot;dp-length-a&quot; class=&quot;form-range&quot; type=&quot;range&quot; min=&quot;0&quot; max=&quot;4&quot; step=&quot;.5&quot; value=&quot;3&quot;&gt;
       &lt;/label&gt;
-      &lt;label class=&quot;form-label&quot; for=&quot;dp-length-b&quot;&gt;&lt;span&gt;b 的长度：&lt;output id=&quot;dp-b-label&quot;&gt;&lt;/output&gt;&lt;/span&gt;
+      &lt;label class=&quot;form-label&quot; for=&quot;dp-length-b&quot;&gt;&lt;span&gt;b 的长度（输入强弱）：&lt;output id=&quot;dp-b-label&quot;&gt;&lt;/output&gt;&lt;/span&gt;
         &lt;input id=&quot;dp-length-b&quot; class=&quot;form-range&quot; type=&quot;range&quot; min=&quot;0&quot; max=&quot;4&quot; step=&quot;.5&quot; value=&quot;2&quot;&gt;
       &lt;/label&gt;
     &lt;/div&gt;
     &lt;div class=&quot;viz-row&quot;&gt;
       &lt;button id=&quot;dp-geo-play&quot; type=&quot;button&quot; class=&quot;btn btn-primary&quot; aria-pressed=&quot;false&quot;&gt;播放：同向到反向&lt;/button&gt;
-      &lt;button type=&quot;button&quot; class=&quot;btn&quot; data-angle=&quot;0&quot;&gt;同向 0°&lt;/button&gt;
-      &lt;button type=&quot;button&quot; class=&quot;btn&quot; data-angle=&quot;90&quot;&gt;垂直 90°&lt;/button&gt;
-      &lt;button type=&quot;button&quot; class=&quot;btn&quot; data-angle=&quot;180&quot;&gt;反向 180°&lt;/button&gt;
+      &lt;button type=&quot;button&quot; class=&quot;btn dp-angle-btn&quot; data-angle=&quot;0&quot; aria-pressed=&quot;false&quot;&gt;同向 0°&lt;/button&gt;
+      &lt;button type=&quot;button&quot; class=&quot;btn dp-angle-btn&quot; data-angle=&quot;45&quot; aria-pressed=&quot;false&quot;&gt;45° · 像右边亮&lt;/button&gt;
+      &lt;button type=&quot;button&quot; class=&quot;btn dp-angle-btn&quot; data-angle=&quot;90&quot; aria-pressed=&quot;false&quot;&gt;90° · 像上边亮&lt;/button&gt;
+      &lt;button type=&quot;button&quot; class=&quot;btn dp-angle-btn&quot; data-angle=&quot;135&quot; aria-pressed=&quot;false&quot;&gt;135° · 像左边亮&lt;/button&gt;
+      &lt;button type=&quot;button&quot; class=&quot;btn dp-angle-btn&quot; data-angle=&quot;180&quot; aria-pressed=&quot;false&quot;&gt;反向 180°&lt;/button&gt;
     &lt;/div&gt;
-    &lt;div id=&quot;dp-coordinates&quot; class=&quot;tabular-nums&quot;&gt;&lt;/div&gt;
-    &lt;div id=&quot;dp-geo-calculation&quot; class=&quot;tabular-nums&quot;&gt;&lt;/div&gt;
-    &lt;div class=&quot;viz-row tabular-nums&quot;&gt;
-      &lt;output id=&quot;dp-geo-dot&quot; class=&quot;dp-total&quot;&gt;&lt;/output&gt;
-      &lt;output id=&quot;dp-geo-cos&quot;&gt;&lt;/output&gt;
+    &lt;div class=&quot;text-small&quot;&gt;对照第 ② 页（竖边模板）：右边亮夹角恰好 45°（正分 +3）、上边亮 90°（垂直 0 分）、左边亮 135°（负分 −3）。&lt;/div&gt;
+    &lt;div class=&quot;dp-geo-breakdown tabular-nums&quot;&gt;
+      &lt;div id=&quot;dp-geo-shadow-eq&quot;&gt;&lt;/div&gt;
+      &lt;div id=&quot;dp-coordinates&quot;&gt;&lt;/div&gt;
+      &lt;div id=&quot;dp-geo-calculation&quot;&gt;&lt;/div&gt;
     &lt;/div&gt;
     &lt;div id=&quot;dp-geo-detail&quot; class=&quot;dp-detail&quot; aria-live=&quot;polite&quot;&gt;&lt;/div&gt;
   &lt;/div&gt;
@@ -2182,64 +2234,187 @@ html&gt;body{padding:0}&lt;/style&gt;
       if(text!==undefined)el.textContent=text;
       return el;
     }
+    function fmtSigned(v) {
+      const c=clean(v);
+      return (c&gt;0?&#x27;+&#x27;:&#x27;&#x27;)+fmt(c);
+    }
     function drawGeometry() {
       const svg=$(&#x27;dp-plot&#x27;),width=svg.clientWidth;
       if(width&lt;50)return;
-      const height=310,cx=width/2,cy=height/2+4,scale=Math.min(width-70,height-60)/10;
+      const height=320,cx=width/2,cy=218;
+      const scale=Math.min((width-68)/9,(cy-30)/4.35);
       const theta=state.angle*Math.PI/180,cos=clean(Math.cos(theta)),sin=clean(Math.sin(theta));
-      const ax=cx+state.a*scale,ay=cy,bx=cx+state.b*cos*scale,by=cy-state.b*sin*scale;
+      const proj=clean(state.b*cos),perp=clean(state.b*sin),zero=state.a===0||state.b===0;
+      const ax=cx+state.a*scale,ay=cy,bx=cx+proj*scale,by=cy-perp*scale;
+      const projColor=proj&gt;0?&#x27;var(--green)&#x27;:proj&lt;0?&#x27;var(--red)&#x27;:&#x27;var(--muted-foreground)&#x27;;
       svg.setAttribute(&#x27;viewBox&#x27;,&#x27;0 0 &#x27;+width+&#x27; &#x27;+height);
       svg.replaceChildren();
-      svg.appendChild(svgElement(&#x27;title&#x27;,{},&#x27;二维点积：向量长度与夹角&#x27;));
-      svg.appendChild(svgElement(&#x27;desc&#x27;,{},&#x27;a = [&#x27;+fmt(state.a)+&#x27;, 0]；b = [&#x27;+fmt(state.b*cos)+&#x27;, &#x27;+fmt(state.b*sin)+&#x27;]。点积 &#x27;+fmt(state.a*state.b*cos)+&#x27;。&#x27;));
+      svg.appendChild(svgElement(&#x27;title&#x27;,{},&#x27;二维点积：向量长度、夹角与投影影子&#x27;));
+      svg.appendChild(svgElement(&#x27;desc&#x27;,{},&#x27;a = [&#x27;+fmt(state.a)+&#x27;, 0]；b = [&#x27;+fmt(proj)+&#x27;, &#x27;+fmt(perp)+&#x27;]；b 在 a 方向上的影子为 &#x27;+fmtSigned(proj)+&#x27;；点积 &#x27;+fmt(state.a*proj)+&#x27;。&#x27;));
       const defs=svgElement(&#x27;defs&#x27;);
       for(const [key,color] of [[&#x27;a&#x27;,&#x27;var(--viz-series-1)&#x27;],[&#x27;b&#x27;,&#x27;var(--viz-series-2)&#x27;]]){
         const marker=svgElement(&#x27;marker&#x27;,{id:&#x27;dp-arrow-&#x27;+key,viewBox:&#x27;0 0 10 10&#x27;,refX:8,refY:5,markerWidth:6,markerHeight:6,orient:&#x27;auto-start-reverse&#x27;});
         marker.appendChild(svgElement(&#x27;path&#x27;,{d:&#x27;M 0 0 L 10 5 L 0 10 z&#x27;,fill:color}));defs.appendChild(marker);
       }
       svg.appendChild(defs);
+      // Light background grid covering x in [-4,4], y in [0,4]
       for(let tick=-4;tick&lt;=4;tick++){
-        const x=cx+tick*scale,y=cy-tick*scale;
+        const x=cx+tick*scale;
         if(tick!==0){
-          svg.appendChild(svgElement(&#x27;line&#x27;,{x1:x,y1:cy-4.5*scale,x2:x,y2:cy+4.5*scale,stroke:&#x27;var(--border)&#x27;,&#x27;stroke-width&#x27;:1}));
-          svg.appendChild(svgElement(&#x27;line&#x27;,{x1:cx-4.5*scale,y1:y,x2:cx+4.5*scale,y2:y,stroke:&#x27;var(--border)&#x27;,&#x27;stroke-width&#x27;:1}));
+          svg.appendChild(svgElement(&#x27;line&#x27;,{x1:x,y1:cy-4.3*scale,x2:x,y2:cy,stroke:&#x27;var(--border)&#x27;,&#x27;stroke-width&#x27;:1}));
         }
         if(tick!==0&amp;&amp;tick%2===0&amp;&amp;(width&gt;380||Math.abs(tick)===4)){
-          svg.appendChild(svgElement(&#x27;text&#x27;,{x,y:cy+19,&#x27;text-anchor&#x27;:&#x27;middle&#x27;,class:&#x27;text-small&#x27;},String(tick)));
-          svg.appendChild(svgElement(&#x27;text&#x27;,{x:cx-9,y:y+4,&#x27;text-anchor&#x27;:&#x27;end&#x27;,class:&#x27;text-small&#x27;},String(tick)));
+          svg.appendChild(svgElement(&#x27;text&#x27;,{x,y:cy+34,&#x27;text-anchor&#x27;:&#x27;middle&#x27;,class:&#x27;text-small&#x27;,fill:&#x27;var(--muted-foreground)&#x27;},String(tick)));
         }
       }
-      svg.appendChild(svgElement(&#x27;line&#x27;,{x1:cx-4.6*scale,y1:cy,x2:cx+4.6*scale,y2:cy,stroke:&#x27;var(--muted-foreground)&#x27;,&#x27;stroke-width&#x27;:1}));
-      svg.appendChild(svgElement(&#x27;line&#x27;,{x1:cx,y1:cy-4.6*scale,x2:cx,y2:cy+4.6*scale,stroke:&#x27;var(--muted-foreground)&#x27;,&#x27;stroke-width&#x27;:1}));
-      svg.appendChild(svgElement(&#x27;text&#x27;,{x:cx+4.7*scale,y:cy-8,&#x27;text-anchor&#x27;:&#x27;middle&#x27;},&#x27;x&#x27;));
-      svg.appendChild(svgElement(&#x27;text&#x27;,{x:cx+9,y:cy-4.7*scale},&#x27;y&#x27;));
-      svg.appendChild(svgElement(&#x27;text&#x27;,{x:cx-9,y:cy+19,&#x27;text-anchor&#x27;:&#x27;end&#x27;,class:&#x27;text-small&#x27;},&#x27;0&#x27;));
-      if(state.b&gt;0&amp;&amp;Math.abs(sin)&gt;1e-8){
-        svg.appendChild(svgElement(&#x27;line&#x27;,{x1:bx,y1:by,x2:bx,y2:cy,stroke:&#x27;var(--muted-foreground)&#x27;,&#x27;stroke-width&#x27;:1,&#x27;stroke-dasharray&#x27;:&#x27;3 4&#x27;}));
+      for(let tick=1;tick&lt;=4;tick++){
+        const y=cy-tick*scale;
+        svg.appendChild(svgElement(&#x27;line&#x27;,{x1:cx-4.4*scale,y1:y,x2:cx+4.4*scale,y2:y,stroke:&#x27;var(--border)&#x27;,&#x27;stroke-width&#x27;:1}));
+        if(tick%2===0){
+          svg.appendChild(svgElement(&#x27;text&#x27;,{x:cx-9,y:y+4,&#x27;text-anchor&#x27;:&#x27;end&#x27;,class:&#x27;text-small&#x27;,fill:&#x27;var(--muted-foreground)&#x27;},String(tick)));
+        }
       }
-      if(state.a&gt;0)svg.appendChild(svgElement(&#x27;line&#x27;,{x1:cx,y1:cy,x2:ax,y2:ay,stroke:&#x27;var(--viz-series-1)&#x27;,&#x27;stroke-width&#x27;:4,&#x27;marker-end&#x27;:&#x27;url(#dp-arrow-a)&#x27;}));
-      if(state.b&gt;0)svg.appendChild(svgElement(&#x27;line&#x27;,{x1:cx,y1:cy,x2:bx,y2:by,stroke:&#x27;var(--viz-series-2)&#x27;,&#x27;stroke-width&#x27;:3,&#x27;stroke-dasharray&#x27;:&#x27;7 4&#x27;,&#x27;marker-end&#x27;:&#x27;url(#dp-arrow-b)&#x27;}));
-      if(state.a&gt;0&amp;&amp;state.b&gt;0&amp;&amp;state.angle&gt;0){
-        const r=Math.min(30,scale*.95);
-        svg.appendChild(svgElement(&#x27;path&#x27;,{d:&#x27;M &#x27;+(cx+r)+&#x27; &#x27;+cy+&#x27; A &#x27;+r+&#x27; &#x27;+r+&#x27; 0 0 0 &#x27;+(cx+r*cos)+&#x27; &#x27;+(cy-r*sin),fill:&#x27;none&#x27;,stroke:&#x27;var(--muted-foreground)&#x27;,&#x27;stroke-width&#x27;:1}));
-        if(state.angle&gt;=25)svg.appendChild(svgElement(&#x27;text&#x27;,{x:cx+(r+17)*Math.cos(theta/2),y:cy-(r+17)*Math.sin(theta/2),&#x27;text-anchor&#x27;:&#x27;middle&#x27;,class:&#x27;text-small&#x27;},&#x27;θ&#x27;));
+      // Positive / negative zone hints tucked cleanly into upper corners (never collide with vectors)
+      const narrow=width&lt;430;
+      svg.appendChild(svgElement(&#x27;text&#x27;,{x:Math.max(8,cx-4.35*scale),y:18,&#x27;text-anchor&#x27;:&#x27;start&#x27;,class:&#x27;text-small&#x27;,style:&#x27;fill:var(--red);opacity:.85&#x27;},narrow?&#x27;← 反向（负）&#x27;:&#x27;← 反向区（影子为负）&#x27;));
+      svg.appendChild(svgElement(&#x27;text&#x27;,{x:Math.min(width-8,cx+4.35*scale),y:18,&#x27;text-anchor&#x27;:&#x27;end&#x27;,class:&#x27;text-small&#x27;,style:&#x27;fill:var(--green);opacity:.85&#x27;},narrow?&#x27;同向（正）→&#x27;:&#x27;同向区（影子为正）→&#x27;));
+      // Axes
+      svg.appendChild(svgElement(&#x27;line&#x27;,{x1:cx-4.5*scale,y1:cy,x2:cx+4.5*scale,y2:cy,stroke:&#x27;var(--muted-foreground)&#x27;,&#x27;stroke-width&#x27;:1.2}));
+      svg.appendChild(svgElement(&#x27;line&#x27;,{x1:cx,y1:cy-4.45*scale,x2:cx,y2:cy+18,stroke:&#x27;var(--muted-foreground)&#x27;,&#x27;stroke-width&#x27;:1.2}));
+      svg.appendChild(svgElement(&#x27;text&#x27;,{x:cx+4.55*scale,y:cy+4,&#x27;text-anchor&#x27;:&#x27;start&#x27;,class:&#x27;text-small&#x27;},&#x27;x&#x27;));
+      svg.appendChild(svgElement(&#x27;text&#x27;,{x:cx-10,y:cy-4.25*scale,&#x27;text-anchor&#x27;:&#x27;end&#x27;,class:&#x27;text-small&#x27;},&#x27;y&#x27;));
+      svg.appendChild(svgElement(&#x27;text&#x27;,{x:cx-8,y:cy+34,&#x27;text-anchor&#x27;:&#x27;end&#x27;,class:&#x27;text-small&#x27;},&#x27;0&#x27;));
+      // Angle wedge + arc
+      if(!zero&amp;&amp;state.angle&gt;0){
+        const r=Math.min(34,scale*.95);
+        const arcEndX=cx+r*cos,arcEndY=cy-r*sin;
+        svg.appendChild(svgElement(&#x27;path&#x27;,{d:&#x27;M &#x27;+cx+&#x27; &#x27;+cy+&#x27; L &#x27;+(cx+r)+&#x27; &#x27;+cy+&#x27; A &#x27;+r+&#x27; &#x27;+r+&#x27; 0 0 0 &#x27;+arcEndX+&#x27; &#x27;+arcEndY+&#x27; Z&#x27;,fill:projColor,&#x27;fill-opacity&#x27;:&#x27;.12&#x27;}));
+        svg.appendChild(svgElement(&#x27;path&#x27;,{d:&#x27;M &#x27;+(cx+r)+&#x27; &#x27;+cy+&#x27; A &#x27;+r+&#x27; &#x27;+r+&#x27; 0 0 0 &#x27;+arcEndX+&#x27; &#x27;+arcEndY,fill:&#x27;none&#x27;,stroke:projColor,&#x27;stroke-width&#x27;:1.4}));
+        if(state.angle&gt;=20){
+          svg.appendChild(svgElement(&#x27;text&#x27;,{x:cx+(r+16)*Math.cos(theta/2),y:cy-(r+16)*Math.sin(theta/2)+4,&#x27;text-anchor&#x27;:&#x27;middle&#x27;,class:&#x27;text-small&#x27;,style:&#x27;font-weight:600;fill:&#x27;+projColor},state.angle+&#x27;°&#x27;));
+        }
       }
-      svg.appendChild(svgElement(&#x27;circle&#x27;,{cx,cy,r:3,fill:&#x27;var(--foreground)&#x27;}));
+      // Vertical projection drop-line &amp; right-angle mark
+      if(state.b&gt;0&amp;&amp;perp&gt;1e-8){
+        svg.appendChild(svgElement(&#x27;line&#x27;,{x1:bx,y1:by,x2:bx,y2:cy,stroke:projColor,&#x27;stroke-width&#x27;:1.6,&#x27;stroke-dasharray&#x27;:&#x27;4 4&#x27;,opacity:.85}));
+        const sq=Math.min(9,scale*.28,perp*scale*.45);
+        if(sq&gt;=4){
+          const dir=proj&gt;1e-8?-1:1;
+          svg.appendChild(svgElement(&#x27;path&#x27;,{d:&#x27;M &#x27;+(bx+dir*sq)+&#x27; &#x27;+cy+&#x27; L &#x27;+(bx+dir*sq)+&#x27; &#x27;+(cy-sq)+&#x27; L &#x27;+bx+&#x27; &#x27;+(cy-sq),fill:&#x27;none&#x27;,stroke:projColor,&#x27;stroke-width&#x27;:1.3,opacity:.85}));
+        }
+        if(perp&gt;=1.15&amp;&amp;width&gt;=440){
+          const side=state.angle&gt;90?-1:1;
+          const lx=bx+side*10,ly=(by+cy)/2+4;
+          if((side&gt;0&amp;&amp;lx&lt;width-110)||(side&lt;0&amp;&amp;lx&gt;110)){
+            svg.appendChild(svgElement(&#x27;text&#x27;,{x:lx,y:ly,&#x27;text-anchor&#x27;:side&gt;0?&#x27;start&#x27;:&#x27;end&#x27;,class:&#x27;text-small&#x27;,style:&#x27;fill:var(--muted-foreground)&#x27;},&#x27;垂直 &#x27;+fmt(perp)+&#x27;（×0）&#x27;));
+          }
+        }
+      }
+      // Highlighted shadow bar underneath the x-axis (always visible even at 0° / 180°)
+      const sy=cy+11;
+      if(!zero){
+        if(Math.abs(proj)&gt;1e-8){
+          svg.appendChild(svgElement(&#x27;line&#x27;,{x1:cx,y1:cy+1,x2:cx,y2:sy+6,stroke:projColor,&#x27;stroke-width&#x27;:1.2,opacity:.65}));
+          svg.appendChild(svgElement(&#x27;line&#x27;,{x1:bx,y1:cy+1,x2:bx,y2:sy+6,stroke:projColor,&#x27;stroke-width&#x27;:1.2,opacity:.65}));
+          svg.appendChild(svgElement(&#x27;line&#x27;,{x1:cx,y1:sy,x2:bx,y2:sy,stroke:projColor,&#x27;stroke-width&#x27;:7,&#x27;stroke-linecap&#x27;:&#x27;round&#x27;,opacity:.92}));
+          svg.appendChild(svgElement(&#x27;circle&#x27;,{cx:bx,cy:cy,r:3.5,fill:projColor}));
+        } else {
+          svg.appendChild(svgElement(&#x27;circle&#x27;,{cx:cx,cy:sy,r:5.5,fill:&#x27;none&#x27;,stroke:&#x27;var(--muted-foreground)&#x27;,&#x27;stroke-width&#x27;:2}));
+          svg.appendChild(svgElement(&#x27;circle&#x27;,{cx:cx,cy:sy,r:2.2,fill:&#x27;var(--muted-foreground)&#x27;}));
+        }
+        // Shadow callout pill positioned cleanly below the tick labels
+        const calloutText=Math.abs(proj)&lt;=1e-8
+          ?&#x27;影子 = 0（b 与 a 垂直，没有顺向分量）&#x27;
+          :(proj&gt;0
+            ?(state.angle===0?&#x27;b 落在 a 上的影子 = &#x27;+fmtSigned(proj)+&#x27;（完全顺路）&#x27;:&#x27;b 落在 a 上的影子 = &#x27;+fmtSigned(proj)+&#x27;（顺着 a）&#x27;)
+            :(state.angle===180?&#x27;b 落在 a 上的影子 = &#x27;+fmtSigned(proj)+&#x27;（完全反向）&#x27;:&#x27;b 落在 a 上的影子 = &#x27;+fmtSigned(proj)+&#x27;（背着 a）&#x27;));
+        const midX=Math.abs(proj)&lt;=1e-8?cx:(cx+bx)/2;
+        const labelX=Math.max(Math.min(130,width/2),Math.min(width-Math.min(130,width/2),midX));
+        const pillY=cy+60;
+        svg.appendChild(svgElement(&#x27;line&#x27;,{x1:midX,y1:sy+6,x2:labelX,y2:pillY-13,stroke:projColor,&#x27;stroke-width&#x27;:1,&#x27;stroke-dasharray&#x27;:&#x27;2 3&#x27;,opacity:.65}));
+        svg.appendChild(svgElement(&#x27;text&#x27;,{x:labelX,y:pillY,&#x27;text-anchor&#x27;:&#x27;middle&#x27;,class:&#x27;text-small&#x27;,style:&#x27;font-weight:600;fill:&#x27;+projColor},calloutText));
+      } else {
+        svg.appendChild(svgElement(&#x27;text&#x27;,{x:cx,y:cy+60,&#x27;text-anchor&#x27;:&#x27;middle&#x27;,class:&#x27;text-small&#x27;,style:&#x27;fill:var(--muted-foreground)&#x27;},&#x27;有长度为 0 的箭头，不构成方向与影子，点积 = 0&#x27;));
+      }
+      // Draw vectors a and b
+      if(state.a&gt;0){
+        svg.appendChild(svgElement(&#x27;line&#x27;,{x1:cx,y1:cy,x2:ax,y2:ay,stroke:&#x27;var(--viz-series-1)&#x27;,&#x27;stroke-width&#x27;:4.5,&#x27;marker-end&#x27;:&#x27;url(#dp-arrow-a)&#x27;}));
+        const aLabelY=(state.b&gt;0&amp;&amp;state.angle&lt;18&amp;&amp;Math.abs(ax-bx)&lt;48)?cy-36:cy-14;
+        svg.appendChild(svgElement(&#x27;text&#x27;,{x:Math.min(width-24,ax+4),y:aLabelY,&#x27;text-anchor&#x27;:&#x27;middle&#x27;,style:&#x27;font-weight:700;fill:var(--viz-series-1)&#x27;},&#x27;a (&#x27;+fmt(state.a)+&#x27;)&#x27;));
+      }
+      if(state.b&gt;0){
+        svg.appendChild(svgElement(&#x27;line&#x27;,{x1:cx,y1:cy,x2:bx,y2:by,stroke:&#x27;var(--viz-series-2)&#x27;,&#x27;stroke-width&#x27;:3.2,&#x27;stroke-dasharray&#x27;:&#x27;7 4&#x27;,&#x27;marker-end&#x27;:&#x27;url(#dp-arrow-b)&#x27;}));
+        const near90=state.angle&gt;=80&amp;&amp;state.angle&lt;=100;
+        const bOff=16;
+        const rawBx=near90?bx+12:bx+bOff*cos;
+        const rawBy=near90?by-4:by-bOff*sin-(state.angle&lt;12||state.angle&gt;168?15:4);
+        const bLabelX=Math.max(28,Math.min(width-28,rawBx));
+        const bLabelY=Math.max(32,rawBy);
+        svg.appendChild(svgElement(&#x27;text&#x27;,{x:bLabelX,y:bLabelY,&#x27;text-anchor&#x27;:near90?&#x27;start&#x27;:&#x27;middle&#x27;,style:&#x27;font-weight:700;fill:var(--viz-series-2)&#x27;},&#x27;b (&#x27;+fmt(state.b)+&#x27;)&#x27;));
+      }
+      svg.appendChild(svgElement(&#x27;circle&#x27;,{cx,cy,r:3.5,fill:&#x27;var(--foreground)&#x27;}));
     }
     function renderGeometry(announce=true) {
       const angle=state.angle,theta=angle*Math.PI/180,cos=clean(Math.cos(theta)),sin=clean(Math.sin(theta));
-      const value=clean(state.a*state.b*cos),zero=state.a===0||state.b===0;
+      const proj=clean(state.b*cos),perp=clean(state.b*sin);
+      const value=clean(state.a*proj),zero=state.a===0||state.b===0;
+      const sign=value&gt;0?&#x27;positive&#x27;:value&lt;0?&#x27;negative&#x27;:&#x27;zero&#x27;;
       $(&#x27;dp-angle&#x27;).value=String(angle);$(&#x27;dp-length-a&#x27;).value=String(state.a);$(&#x27;dp-length-b&#x27;).value=String(state.b);
       $(&#x27;dp-angle-label&#x27;).textContent=zero?&#x27;方向未定义&#x27;:angle+&#x27;°&#x27;;
       $(&#x27;dp-angle&#x27;).disabled=zero;
       $(&#x27;dp-a-label&#x27;).textContent=fmt(state.a);$(&#x27;dp-b-label&#x27;).textContent=fmt(state.b);
-      $(&#x27;dp-coordinates&#x27;).textContent=&#x27;a = [&#x27;+fmt(state.a)+&#x27;, 0]　b ≈ [&#x27;+fmt(state.b*cos)+&#x27;, &#x27;+fmt(state.b*sin)+&#x27;]&#x27;;
-      $(&#x27;dp-geo-calculation&#x27;).textContent=&#x27;坐标计分：&#x27;+fmt(state.a)+&#x27; × &#x27;+signed(state.b*cos)+&#x27; + 0 × &#x27;+signed(state.b*sin)+&#x27; ≈ &#x27;+fmt(value);
-      $(&#x27;dp-geo-dot&#x27;).textContent=&#x27;点积 a·b = &#x27;+(Number.isInteger(value)?&#x27;&#x27;:&#x27;约 &#x27;)+fmt(value);
-      $(&#x27;dp-geo-cos&#x27;).textContent=zero?&#x27;余弦：未定义&#x27;:&#x27;方向一致程度 cos θ = &#x27;+fmt(cos);
+      // Status badge + human intuition line
+      let badgeText,senseText;
+      if(zero){
+        badgeText=&#x27;长度为 0 · 无方向&#x27;;
+        senseText=&#x27;只要 a 或 b 长度为 0，就谈不上方向，点积直接为 0。&#x27;;
+      } else if(angle===0){
+        badgeText=&#x27;完全同向（0°）· 正分拉满&#x27;;
+        senseText=&#x27;b 全部顺着 a 走，影子最长（&#x27;+fmtSigned(proj)+&#x27;），所以点积拿到当前长度下的最大正分。&#x27;;
+      } else if(angle&lt;90){
+        badgeText=angle===45?&#x27;大致顺路（45° · 像右边亮）&#x27;:&#x27;大致顺路（锐角）· 得正分&#x27;;
+        senseText=&#x27;b 有一部分顺着 a，影子朝前（&#x27;+fmtSigned(proj)+&#x27;）；向上垂直那段（&#x27;+fmt(perp)+&#x27;）不算分。&#x27;;
+      } else if(angle===90){
+        badgeText=&#x27;互相垂直（90° · 像上边亮）&#x27;;
+        senseText=&#x27;b 完全横着走，落在 a 上的影子缩成 0，互不相干，所以点积等于 0。&#x27;;
+      } else if(angle&lt;180){
+        badgeText=angle===135?&#x27;偏反方向（135° · 像左边亮）&#x27;:&#x27;偏反方向（钝角）· 变负分&#x27;;
+        senseText=&#x27;b 往反方向偏了，影子翻到左边（&#x27;+fmtSigned(proj)+&#x27;），相当于帮倒忙，点积变成负数。&#x27;;
+      } else {
+        badgeText=&#x27;完全反向（180°）· 负分拉满&#x27;;
+        senseText=&#x27;b 与 a 正面唱反调，影子朝后最长（&#x27;+fmtSigned(proj)+&#x27;），所以拿到当前长度下的最大负分。&#x27;;
+      }
+      const badgeEl=$(&#x27;dp-geo-badge&#x27;);
+      badgeEl.textContent=badgeText;badgeEl.dataset.sign=sign;
+      $(&#x27;dp-geo-sense&#x27;).textContent=senseText;
+      // Signed score meter (fixed [-16, +16] range + dashed ceiling for current ±|a||b|)
+      const fillEl=$(&#x27;dp-meter-fill&#x27;),capEl=$(&#x27;dp-meter-cap&#x27;);
+      const maxRange=16,pct=Math.min(50,Math.abs(value)/maxRange*50);
+      fillEl.dataset.sign=sign;
+      if(value&gt;0){fillEl.style.left=&#x27;50%&#x27;;fillEl.style.width=pct+&#x27;%&#x27;;}
+      else if(value&lt;0){fillEl.style.left=(50-pct)+&#x27;%&#x27;;fillEl.style.width=pct+&#x27;%&#x27;;}
+      else {fillEl.style.left=&#x27;50%&#x27;;fillEl.style.width=&#x27;0%&#x27;;}
+      const capPct=Math.min(50,(state.a*state.b)/maxRange*50);
+      capEl.style.left=(50-capPct)+&#x27;%&#x27;;capEl.style.width=(capPct*2)+&#x27;%&#x27;;
+      capEl.hidden=zero;
+      // Active preset button highlight
+      root.querySelectorAll(&#x27;[data-angle]&#x27;).forEach(btn=&gt;{
+        btn.disabled=zero;
+        btn.setAttribute(&#x27;aria-pressed&#x27;,String(!zero&amp;&amp;Number(btn.dataset.angle)===angle));
+      });
+      // Breakdown equations: shadow first, then coordinate match
+      const approx=Number.isInteger(value)?&#x27;＝ &#x27;:&#x27;≈ &#x27;;
+      $(&#x27;dp-geo-shadow-eq&#x27;).innerHTML=zero
+        ?&#x27;&lt;span class=&quot;dp-geo-row-label&quot;&gt;影子算式&lt;/span&gt;长度为 0 → 点积 ＝ 0&#x27;
+        :&#x27;&lt;span class=&quot;dp-geo-row-label&quot;&gt;影子算式&lt;/span&gt;a 长度 &#x27;+fmt(state.a)+&#x27; × b 的影子 &#x27;+fmtSigned(proj)+&#x27; &#x27;+approx+fmtSigned(value)+&#x27;　（即 &#x27;+fmt(state.a)+&#x27; × &#x27;+fmt(state.b)+&#x27; × cos &#x27;+angle+&#x27;°）&#x27;;
+      const bExact=Number.isInteger(proj)&amp;&amp;Number.isInteger(perp);
+      $(&#x27;dp-coordinates&#x27;).innerHTML=&#x27;&lt;span class=&quot;dp-geo-row-label&quot;&gt;对应坐标&lt;/span&gt;a = [&#x27;+fmt(state.a)+&#x27;, 0]　b &#x27;+(bExact?&#x27;= &#x27;:&#x27;≈ &#x27;)+&#x27;[&#x27;+fmt(proj)+&#x27;, &#x27;+fmt(perp)+&#x27;]&#x27;;
+      $(&#x27;dp-geo-calculation&#x27;).innerHTML=&#x27;&lt;span class=&quot;dp-geo-row-label&quot;&gt;坐标计分&lt;/span&gt;&#x27;+fmt(state.a)+&#x27; × &#x27;+signed(proj)+&#x27;（顺向） + 0 × &#x27;+signed(perp)+&#x27;（垂直不算分） &#x27;+approx+fmtSigned(value);
+      $(&#x27;dp-geo-dot&#x27;).textContent=&#x27;点积 a·b = &#x27;+(Number.isInteger(value)?&#x27;&#x27;:&#x27;约 &#x27;)+fmtSigned(value);
+      $(&#x27;dp-geo-cos&#x27;).textContent=zero?&#x27;方向一致度：未定义&#x27;:&#x27;方向一致度 cos θ = &#x27;+fmt(cos);
       let message;
       if(zero)message=&#x27;零向量没有方向；点积是 0，夹角与余弦未定义。&#x27;;
-      else message=&#x27;长度 &#x27;+fmt(state.a)+&#x27; × 长度 &#x27;+fmt(state.b)+&#x27; × cos &#x27;+angle+&#x27;° ≈ &#x27;+fmt(value)+&#x27;；坐标式与几何式得到同一个点积。&#x27;;
+      else message=&#x27;拉长 a 或 b，影子或标准都会成倍放大——点积同时受“方向对齐度”和“各自长度”影响。&#x27;;
       detail(&#x27;dp-geo-detail&#x27;,message,announce);
       drawGeometry();syncPlayButtons();
       root.dataset.geoDot=String(value);root.dataset.geoCos=zero?&#x27;undefined&#x27;:String(cos);
