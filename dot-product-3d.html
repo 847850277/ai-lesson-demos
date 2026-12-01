@@ -1,0 +1,1683 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>点积（3D 立体版）：一对一相乘，再合起来 · AI 原理小课</title>
+  <style>
+    :root {
+      --bg: #06152a;
+      --surface: #0f2038;
+      --surface-2: #162b49;
+      --border: #254063;
+      --ink: #f1f5ff;
+      --muted: #9eb4cf;
+      --accent: #71e1ce;
+      --blue: #58a6ff;
+      --orange: #ff9d4d;
+      --green: #3ddc84;
+      --red: #ff6b6b;
+      --gold: #ffcf78;
+      --purple: #b794ff;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    .app {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 18px 16px 40px;
+      display: grid;
+      gap: 14px;
+    }
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .hero h1 {
+      margin: 0;
+      font-size: clamp(20px, 3.6vw, 28px);
+      line-height: 1.25;
+      font-weight: 800;
+    }
+    .hero h1 span { color: var(--accent); }
+    .badge-3d {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      background: rgba(113, 225, 206, 0.12);
+      border: 1px solid rgba(113, 225, 206, 0.45);
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .tab-btn {
+      appearance: none;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      padding: 8px 15px;
+      border-radius: 999px;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { border-color: var(--blue); color: var(--ink); }
+    .tab-btn[aria-selected="true"] {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #06152a;
+      font-weight: 700;
+    }
+    .bridge {
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 14px;
+      color: #d6e4f7;
+    }
+    .bridge strong { color: var(--ink); }
+    .stage-card {
+      position: relative;
+      border-radius: 16px;
+      background: radial-gradient(circle at 50% 30%, #102746 0%, #071426 78%);
+      border: 1.5px solid var(--border);
+      overflow: hidden;
+    }
+    .stage-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      background: rgba(6, 21, 42, 0.65);
+      border-bottom: 1px solid rgba(37, 64, 99, 0.7);
+      font-size: 13px;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      align-items: center;
+      color: #d6e4f7;
+    }
+    .swatch {
+      display: inline-block;
+      width: 14px;
+      height: 5px;
+      border-radius: 99px;
+      vertical-align: middle;
+      margin-right: 5px;
+    }
+    .cam-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .mini-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(17, 34, 58, 0.9);
+      color: var(--muted);
+      padding: 4px 10px;
+      border-radius: 8px;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mini-btn:hover { border-color: var(--accent); color: var(--ink); }
+    .mini-btn[aria-pressed="true"] {
+      background: rgba(113, 225, 206, 0.18);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 410px;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+    .canvas-wrap:active { cursor: grabbing; }
+    canvas#scene3d {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .drag-hint {
+      position: absolute;
+      left: 12px;
+      bottom: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(6, 21, 42, 0.72);
+      border: 1px solid rgba(113, 225, 206, 0.25);
+      color: var(--muted);
+      font-size: 12px;
+      pointer-events: none;
+    }
+    .panel {
+      display: grid;
+      gap: 12px;
+    }
+    .panel[hidden] { display: none !important; }
+    .card {
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: grid;
+      gap: 10px;
+    }
+    .status-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      background: rgba(158, 180, 207, 0.14);
+      color: var(--ink);
+    }
+    .pill[data-sign="positive"] {
+      background: rgba(61, 220, 132, 0.16);
+      color: var(--green);
+    }
+    .pill[data-sign="negative"] {
+      background: rgba(255, 107, 107, 0.16);
+      color: var(--red);
+    }
+    .big-score {
+      font-size: 18px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+    .sub-muted {
+      font-size: 13px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .meter-track {
+      position: relative;
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(6, 21, 42, 0.85);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .meter-zero {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      transform: translateX(-1px);
+      background: rgba(241, 245, 255, 0.55);
+      z-index: 2;
+    }
+    .meter-cap {
+      position: absolute;
+      top: 1px;
+      bottom: 1px;
+      border-inline: 1.5px dashed rgba(241, 245, 255, 0.35);
+      pointer-events: none;
+      z-index: 1;
+    }
+    .meter-fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 0;
+      transition: width 0.08s linear, left 0.08s linear;
+    }
+    .meter-fill[data-sign="positive"] { background: var(--green); border-radius: 0 999px 999px 0; }
+    .meter-fill[data-sign="negative"] { background: var(--red); border-radius: 999px 0 0 999px; }
+    .meter-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+    }
+    .slider-label {
+      display: grid;
+      gap: 6px;
+      font-size: 13px;
+      color: #d6e4f7;
+    }
+    .slider-label span {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .slider-label output {
+      color: var(--accent);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    select {
+      background: var(--surface-2);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font: inherit;
+      font-size: 14px;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .btn {
+      appearance: none;
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+      color: var(--ink);
+      padding: 8px 13px;
+      border-radius: 10px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--accent); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #06152a;
+      font-weight: 700;
+    }
+    .btn.secondary {
+      background: rgba(121, 173, 255, 0.14);
+      border-color: rgba(121, 173, 255, 0.55);
+      color: #9dc5ff;
+    }
+    .btn[aria-pressed="true"]:not(.primary) {
+      border-color: var(--accent);
+      background: rgba(113, 225, 206, 0.18);
+      color: var(--accent);
+    }
+    .eq-box {
+      display: grid;
+      gap: 6px;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      color: #dce8fa;
+    }
+    .eq-label {
+      display: inline-block;
+      min-width: 64px;
+      color: var(--gold);
+      font-weight: 700;
+    }
+    .nine-editor-wrap {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 14px;
+      align-items: center;
+    }
+    .mini-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 40px);
+      gap: 6px;
+    }
+    .pixel-cell {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: #09182e;
+      color: var(--muted);
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .pixel-cell[aria-pressed="true"] {
+      background: rgba(113, 225, 206, 0.24);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .shop-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+    .shop-table th, .shop-table td {
+      text-align: left;
+      padding: 7px 10px;
+      border-bottom: 1px solid rgba(37, 64, 99, 0.6);
+    }
+    .shop-table th { color: var(--muted); font-weight: 600; }
+    .shop-table tr[data-current="true"] { background: rgba(113, 225, 206, 0.12); }
+    @media (max-width: 600px) {
+      .app { padding: 12px 10px 30px; }
+      .canvas-wrap { height: 340px; }
+      .nine-editor-wrap { grid-template-columns: 1fr; }
+    }
+
+    .lesson-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      background: #101d30;
+      border-bottom: 1px solid #22344d;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .lesson-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .lesson-back {
+      display: inline-flex; align-items: center; gap: 6px;
+      text-decoration: none; font-size: 14px; font-weight: 600;
+      color: #71e1ce; padding: 6px 12px; border-radius: 999px; white-space: nowrap;
+      border: 1px solid #2b4865; background: #17263c;
+    }
+    .lesson-back:hover { opacity: 0.88; }
+    .lesson-badge {
+      font-size: 13px; color: #a9bad0;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .ver-switch {
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px;
+      border-radius: 999px; border: 1px solid #2b4865; background: #091628;
+    }
+    .ver-pill {
+      text-decoration: none; font-size: 13px; font-weight: 700;
+      padding: 5px 12px; border-radius: 999px; white-space: nowrap;
+      color: #a9bad0; transition: all 0.14s ease;
+    }
+    .ver-pill:hover { color: #f1f5ff; }
+    .ver-pill.active { background: #71e1ce; color: #06152a; }
+    @media (max-width: 680px) {
+      .lesson-topbar { padding: 8px 10px; }
+      .lesson-badge { display: none; }
+      .ver-pill { font-size: 12px; padding: 4px 10px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="lesson-topbar">
+    <div class="lesson-left">
+      <a class="lesson-back" href="./">← 返回互动列表</a>
+      <span class="lesson-badge">第 07 期原理配套 · 点积 3D 空间交互</span>
+    </div>
+    <nav class="ver-switch" aria-label="切换 2D 或 3D 版本">
+      <a class="ver-pill" href="./dot-product.html">2D 平面版</a>
+      <span class="ver-pill active" aria-current="page">3D 立体版</span>
+    </nav>
+  </header>
+  <div id="dotlab-3d" class="app">
+    <header class="hero">
+      <h1>点积：<span>一对一相乘，再合起来</span></h1>
+      <span class="badge-3d">3D 立体交互版 · 可拖动旋转视角</span>
+    </header>
+
+    <div class="tabs" role="tablist" aria-label="点积的三个 3D 视角">
+      <button id="t3-tab-shop" class="tab-btn" type="button" role="tab" aria-controls="t3-shop" aria-selected="false">① 买东西（3D 柱阵）</button>
+      <button id="t3-tab-nine" class="tab-btn" type="button" role="tab" aria-controls="t3-nine" aria-selected="false">② 九格像素（3D 积木）</button>
+      <button id="t3-tab-geo" class="tab-btn" type="button" role="tab" aria-controls="t3-geo" aria-selected="true">③ 空间箭头（3D 零分墙）</button>
+    </div>
+
+    <div id="t3-bridge" class="bridge"></div>
+
+    <section class="stage-card">
+      <div class="stage-toolbar">
+        <div id="t3-legend" class="legend"></div>
+        <div class="cam-btns">
+          <button id="cam-iso" class="mini-btn" type="button" aria-pressed="true">斜视 3D</button>
+          <button id="cam-front" class="mini-btn" type="button" aria-pressed="false">正面 2D</button>
+          <button id="cam-top" class="mini-btn" type="button" aria-pressed="false">俯视</button>
+          <button id="cam-orbit" class="mini-btn" type="button" aria-pressed="false">自动环绕</button>
+        </div>
+      </div>
+      <div id="t3-canvas-wrap" class="canvas-wrap">
+        <canvas id="scene3d" role="img" aria-label="点积 3D 交互画布"></canvas>
+        <div class="drag-hint">按住拖动可 360° 旋转视角</div>
+      </div>
+    </section>
+
+    <!-- Tab 3: 3D Space Arrows (Default active) -->
+    <section id="t3-geo" class="panel" role="tabpanel" aria-labelledby="t3-tab-geo">
+      <div class="card">
+        <div class="status-top">
+          <span id="g3-badge" class="pill" data-sign="positive"></span>
+          <div class="btn-row">
+            <output id="g3-dot" class="big-score"></output>
+            <output id="g3-cos" class="sub-muted"></output>
+          </div>
+        </div>
+        <div id="g3-sense" class="sub-muted"></div>
+        <div>
+          <div class="meter-track">
+            <div id="g3-meter-cap" class="meter-cap"></div>
+            <div id="g3-meter-fill" class="meter-fill" data-sign="positive"></div>
+            <div class="meter-zero"></div>
+          </div>
+          <div class="meter-labels">
+            <span>−16（最强反向）</span>
+            <span>0（贴在零分墙上）</span>
+            <span>+16（最强同向）</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="controls-grid">
+          <label class="slider-label" for="g3-angle">
+            <span>夹角 θ（偏离标准方向）<output id="g3-angle-out"></output></span>
+            <input id="g3-angle" type="range" min="0" max="180" step="1" value="45">
+          </label>
+          <label class="slider-label" for="g3-phi">
+            <span>空间绕转角 φ（绕 a 转一圈）<output id="g3-phi-out"></output></span>
+            <input id="g3-phi" type="range" min="0" max="360" step="1" value="25">
+          </label>
+          <label class="slider-label" for="g3-len-a">
+            <span>a 的长度（标准权重）<output id="g3-a-out"></output></span>
+            <input id="g3-len-a" type="range" min="0" max="4" step="0.5" value="3">
+          </label>
+          <label class="slider-label" for="g3-len-b">
+            <span>b 的长度（输入强弱）<output id="g3-b-out"></output></span>
+            <input id="g3-len-b" type="range" min="0" max="4" step="0.5" value="2">
+          </label>
+        </div>
+
+        <div class="btn-row">
+          <button id="g3-play-angle" class="btn primary" type="button" aria-pressed="false">播放：同向穿墙到反向</button>
+          <button id="g3-play-cone" class="btn secondary" type="button" aria-pressed="false">播放：绕 a 转圈（看点积不变）</button>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn" type="button" data-g3-angle="0" aria-pressed="false">同向 0°</button>
+          <button class="btn" type="button" data-g3-angle="45" aria-pressed="false">45° · 像右边亮</button>
+          <button class="btn" type="button" data-g3-angle="90" aria-pressed="false">90° · 贴零分墙（上边亮）</button>
+          <button class="btn" type="button" data-g3-angle="135" aria-pressed="false">135° · 像左边亮</button>
+          <button class="btn" type="button" data-g3-angle="180" aria-pressed="false">反向 180°</button>
+        </div>
+
+        <div class="sub-muted">
+          <strong>3D 独有直觉：</strong>半透明竖直圆盘是「零分墙」（x = 0）。无论你怎样绕着 a 轴旋转 φ（改变 y 和 z），只要夹角 θ 与长度不变，b 落在 a 上的影子就纹丝不动——所有垂直方向乘 0 后全不算分！
+        </div>
+      </div>
+
+      <div class="card eq-box">
+        <div id="g3-eq-shadow"></div>
+        <div id="g3-eq-coord"></div>
+        <div id="g3-eq-calc"></div>
+      </div>
+    </section>
+
+    <!-- Tab 2: 3D Nine-Grid Blocks -->
+    <section id="t3-nine" class="panel" role="tabpanel" aria-labelledby="t3-tab-nine" hidden>
+      <div class="card">
+        <div class="controls-grid">
+          <label class="slider-label" for="n3-preset">
+            <span>九格图案</span>
+            <select id="n3-preset">
+              <option value="right">右边亮</option>
+              <option value="left">左边亮</option>
+              <option value="top">上边亮</option>
+              <option value="full">九格都亮</option>
+              <option value="custom" disabled>自定义图案</option>
+            </select>
+          </label>
+          <label class="slider-label" for="n3-kernel">
+            <span>计分规则（正权重向上凸，负权重向下凹）</span>
+            <select id="n3-kernel">
+              <option value="vertical">竖边：右边 − 左边</option>
+              <option value="horizontal">横边：下边 − 上边</option>
+              <option value="mean">平均：每格乘 1/9</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="nine-editor-wrap">
+          <div>
+            <div class="sub-muted" style="margin-bottom:6px">点击切换像素 0 / 1：</div>
+            <div id="n3-pixels" class="mini-grid" role="group" aria-label="点击切换九格像素"></div>
+          </div>
+          <div style="display:grid;gap:10px">
+            <div class="status-top">
+              <output id="n3-total" class="big-score"></output>
+            </div>
+            <div class="btn-row">
+              <button id="n3-play" class="btn primary" type="button" aria-pressed="false">播放 3D 九格计分</button>
+              <button id="n3-step" class="btn" type="button">下一步</button>
+              <button id="n3-all" class="btn secondary" type="button">直接看全部 9 格</button>
+            </div>
+            <div id="n3-detail" class="sub-muted" aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 1: 3D Shopping Blocks -->
+    <section id="t3-shop" class="panel" role="tabpanel" aria-labelledby="t3-tab-shop" hidden>
+      <div class="card">
+        <div class="controls-grid">
+          <label class="slider-label" for="s3-factor">
+            <span>购物单（看 3D 数量积木和总价柱同步翻倍）</span>
+            <select id="s3-factor">
+              <option value="1">原来的数量（2 铅笔 · 1 本子 · 3 橡皮）</option>
+              <option value="2">每样数量都翻倍（4 铅笔 · 2 本子 · 6 橡皮）</option>
+            </select>
+          </label>
+        </div>
+        <table class="shop-table" aria-label="数量与单价对应相乘">
+          <thead><tr><th>物品</th><th>数量</th><th>单价</th><th>小计</th></tr></thead>
+          <tbody id="s3-rows"></tbody>
+        </table>
+        <div class="status-top">
+          <output id="s3-total" class="big-score"></output>
+          <div class="btn-row">
+            <button id="s3-play" class="btn primary" type="button" aria-pressed="false">播放慢动作</button>
+            <button id="s3-step" class="btn" type="button">下一步</button>
+          </div>
+        </div>
+        <div id="s3-detail" class="sub-muted" aria-live="polite"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+  (() => {
+    const root = document.getElementById('dotlab-3d');
+    const $ = id => root.querySelector('#' + id);
+    const canvas = $('scene3d');
+    const ctx = canvas.getContext('2d');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    const prices = [3, 5, 1], baseQty = [2, 1, 3], names = ['铅笔', '本子', '橡皮'];
+    const shopColors = ['#58a6ff', '#b794ff', '#ff9d4d'];
+    const kernels = {
+      vertical: [-1, 0, 1, -1, 0, 1, -1, 0, 1],
+      horizontal: [-1, -1, -1, 0, 0, 0, 1, 1, 1],
+      mean: Array(9).fill(1 / 9),
+    };
+    const patterns = {
+      right: [0, 0, 1, 0, 0, 1, 0, 0, 1],
+      left: [1, 0, 0, 1, 0, 0, 1, 0, 0],
+      top: [1, 1, 1, 0, 0, 0, 0, 0, 0],
+      full: Array(9).fill(1),
+    };
+
+    const initialHash = (location.hash || '').replace('#', '');
+    const initialTab = ['shop', 'nine', 'geo'].includes(initialHash) ? initialHash : 'geo';
+
+    const state = {
+      tab: initialTab,
+      // Tab 3: 3D arrows
+      angle: 45,
+      phi: 25,
+      a: 3,
+      b: 2,
+      // Tab 2: 9-grid
+      preset: 'right',
+      kernel: 'vertical',
+      pixels: patterns.right.slice(),
+      ninePhase: 10,
+      // Tab 1: shopping
+      factor: 1,
+      shopPhase: 4,
+      // Camera state
+      yaw: 0.52,
+      pitch: 0.36,
+      targetYaw: 0.52,
+      targetPitch: 0.36,
+      dist: 14.2,
+      autoOrbit: false,
+      camPreset: 'iso',
+    };
+
+    let playMode = null; // 'geo-angle' | 'geo-cone' | 'nine' | 'shop' | null
+    let stepTimer = null;
+    let rafId = null;
+    let lastTime = performance.now();
+    let animAngle = 45, animPhi = 25;
+
+    function clean(v) { return Math.abs(v) < 1e-9 ? 0 : v; }
+    function fmt(v) { return String(Number(clean(v).toFixed(3))).replace('-', '−'); }
+    function fmtSigned(v) { const c = clean(v); return (c > 0 ? '+' : '') + fmt(c); }
+    function signedParen(v) { const c = clean(v); return c < 0 ? '(' + fmt(c) + ')' : fmt(c); }
+
+    // Camera presets per tab for optimal framing
+    const camDefaults = {
+      geo: {
+        iso:   { yaw: 0.52, pitch: 0.36, dist: 14.0 },
+        front: { yaw: 0.0,  pitch: 0.04, dist: 13.8 },
+        top:   { yaw: 0.0,  pitch: 1.32, dist: 14.2 },
+      },
+      nine: {
+        iso:   { yaw: 0.34, pitch: 0.54, dist: 16.5 },
+        front: { yaw: 0.0,  pitch: 0.24, dist: 16.0 },
+        top:   { yaw: 0.0,  pitch: 1.38, dist: 16.2 },
+      },
+      shop: {
+        iso:   { yaw: 0.42, pitch: 0.38, dist: 15.0 },
+        front: { yaw: 0.0,  pitch: 0.14, dist: 14.6 },
+        top:   { yaw: 0.0,  pitch: 1.28, dist: 15.5 },
+      },
+    };
+
+    function applyCamPreset(presetName, instant = false) {
+      state.camPreset = presetName;
+      const cfg = camDefaults[state.tab][presetName] || camDefaults[state.tab].iso;
+      state.targetYaw = cfg.yaw;
+      state.targetPitch = cfg.pitch;
+      state.dist = cfg.dist;
+      if (instant) { state.yaw = cfg.yaw; state.pitch = cfg.pitch; }
+      ['iso', 'front', 'top'].forEach(k => {
+        $('cam-' + k).setAttribute('aria-pressed', String(k === presetName));
+      });
+    }
+
+    // 3D math & shading helpers
+    function hexToRgb(hex) {
+      const h = hex.replace('#', '');
+      return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+    }
+    function shadeHex(hex, factor, alpha = 1) {
+      const [r, g, b] = hexToRgb(hex);
+      const clamp = v => Math.max(0, Math.min(255, Math.round(v)));
+      return `rgba(${clamp(r * factor)},${clamp(g * factor)},${clamp(b * factor)},${alpha})`;
+    }
+
+    function createProjector(W, H) {
+      const cy = Math.cos(state.yaw), sy = Math.sin(state.yaw);
+      const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
+      const focal = Math.min(W, H) * 1.18;
+      const centerX = W * 0.5;
+      const centerY = H * 0.54;
+      function toCam(p) {
+        const x1 = p[0] * cy - p[2] * sy;
+        const z1 = p[0] * sy + p[2] * cy;
+        const y1 = p[1];
+        const y2 = y1 * cp - z1 * sp;
+        const z2 = y1 * sp + z1 * cp;
+        return [x1, y2, z2];
+      }
+      function project(p) {
+        const c = toCam(p);
+        const depth = Math.max(1.5, state.dist - c[2]);
+        const k = focal / depth;
+        return { x: centerX + c[0] * k, y: centerY - c[1] * k, depth, k, cam: c };
+      }
+      return { project, toCam, focal };
+    }
+
+    const LIGHT = (() => {
+      const l = [0.42, 0.84, 0.52];
+      const m = Math.hypot(...l);
+      return l.map(v => v / m);
+    })();
+
+    function faceShade(p0, p1, p2) {
+      const ux = p1[0] - p0[0], uy = p1[1] - p0[1], uz = p1[2] - p0[2];
+      const vx = p2[0] - p0[0], vy = p2[1] - p0[1], vz = p2[2] - p0[2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      const len = Math.hypot(nx, ny, nz) || 1;
+      const ndl = Math.abs((nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]) / len);
+      return 0.54 + 0.52 * ndl;
+    }
+
+    function pushBox(queue, proj, cx, y0, cz, sx, sy, sz, color, alpha = 0.96, stroke = 'rgba(255,255,255,0.16)') {
+      const x0 = cx - sx / 2, x1 = cx + sx / 2;
+      const z0 = cz - sz / 2, z1 = cz + sz / 2;
+      const yA = Math.min(y0, y0 + sy), yB = Math.max(y0, y0 + sy);
+      if (yB - yA < 1e-4) return;
+      const v = [
+        [x0, yA, z0], [x1, yA, z0], [x1, yA, z1], [x0, yA, z1],
+        [x0, yB, z0], [x1, yB, z0], [x1, yB, z1], [x0, yB, z1],
+      ];
+      const faces = [
+        [4, 5, 6, 7, 1.08], // top
+        [0, 3, 2, 1, 0.55], // bottom
+        [3, 7, 6, 2, 0.88], // front
+        [0, 1, 5, 4, 0.72], // back
+        [1, 2, 6, 5, 0.94], // right
+        [0, 4, 7, 3, 0.68], // left
+      ];
+      for (const f of faces) {
+        const pts3 = [v[f[0]], v[f[1]], v[f[2]], v[f[3]]];
+        const pts2 = pts3.map(p => proj.project(p));
+        const depth = (pts2[0].depth + pts2[1].depth + pts2[2].depth + pts2[3].depth) / 4;
+        const sh = f[4] * (0.85 + 0.2 * faceShade(pts3[0], pts3[1], pts3[2]));
+        queue.push({
+          depth,
+          draw(g) {
+            g.beginPath();
+            g.moveTo(pts2[0].x, pts2[0].y);
+            for (let i = 1; i < 4; i++) g.lineTo(pts2[i].x, pts2[i].y);
+            g.closePath();
+            g.fillStyle = shadeHex(color, sh, alpha);
+            g.fill();
+            if (stroke) {
+              g.strokeStyle = stroke;
+              g.lineWidth = 0.8;
+              g.stroke();
+            }
+          }
+        });
+      }
+    }
+
+    function pushLine(queue, proj, p0, p1, color, width = 2, dash = null, alpha = 1) {
+      const a = proj.project(p0), b = proj.project(p1);
+      queue.push({
+        depth: (a.depth + b.depth) / 2,
+        draw(g) {
+          g.save();
+          g.globalAlpha = alpha;
+          g.strokeStyle = color;
+          g.lineWidth = width;
+          g.lineCap = 'round';
+          if (dash) g.setLineDash(dash);
+          g.beginPath();
+          g.moveTo(a.x, a.y);
+          g.lineTo(b.x, b.y);
+          g.stroke();
+          g.restore();
+        }
+      });
+    }
+
+    function pushPoly(queue, proj, pts3, fill, stroke = null, lineWidth = 1) {
+      const pts2 = pts3.map(p => proj.project(p));
+      const depth = pts2.reduce((s, p) => s + p.depth, 0) / pts2.length;
+      queue.push({
+        depth,
+        draw(g) {
+          g.beginPath();
+          g.moveTo(pts2[0].x, pts2[0].y);
+          for (let i = 1; i < pts2.length; i++) g.lineTo(pts2[i].x, pts2[i].y);
+          g.closePath();
+          if (fill) { g.fillStyle = fill; g.fill(); }
+          if (stroke) { g.strokeStyle = stroke; g.lineWidth = lineWidth; g.stroke(); }
+        }
+      });
+    }
+
+    function pushArrow3D(queue, proj, p0, p1, color, thickness = 4.5, dashed = false) {
+      const dx = p1[0] - p0[0], dy = p1[1] - p0[1], dz = p1[2] - p0[2];
+      const len = Math.hypot(dx, dy, dz);
+      if (len < 1e-4) return;
+      const ux = dx / len, uy = dy / len, uz = dz / len;
+      const headLen = Math.min(0.48, len * 0.34);
+      const base = [p1[0] - ux * headLen, p1[1] - uy * headLen, p1[2] - uz * headLen];
+      // Orthonormal basis for 3D cone
+      const ref = Math.abs(uy) < 0.85 ? [0, 1, 0] : [1, 0, 0];
+      let bx = uy * ref[2] - uz * ref[1];
+      let by = uz * ref[0] - ux * ref[2];
+      let bz = ux * ref[1] - uy * ref[0];
+      const bl = Math.hypot(bx, by, bz) || 1;
+      bx /= bl; by /= bl; bz /= bl;
+      const cx = uy * bz - uz * by, cy = uz * bx - ux * bz, cz = ux * by - uy * bx;
+
+      // Shaft segmented for clean depth sorting against translucent plane
+      const segs = 6;
+      for (let i = 0; i < segs; i++) {
+        const t0 = i / segs, t1 = (i + 1) / segs;
+        const s0 = [p0[0] + (base[0] - p0[0]) * t0, p0[1] + (base[1] - p0[1]) * t0, p0[2] + (base[2] - p0[2]) * t0];
+        const s1 = [p0[0] + (base[0] - p0[0]) * t1, p0[1] + (base[1] - p0[1]) * t1, p0[2] + (base[2] - p0[2]) * t1];
+        pushLine(queue, proj, s0, s1, color, thickness, dashed ? [7, 5] : null, 0.98);
+      }
+      // 8-sided shaded 3D cone
+      const rad = headLen * 0.36;
+      const ring = [];
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        ring.push([
+          base[0] + (bx * ca + cx * sa) * rad,
+          base[1] + (by * ca + cy * sa) * rad,
+          base[2] + (bz * ca + cz * sa) * rad,
+        ]);
+      }
+      for (let i = 0; i < 8; i++) {
+        const r0 = ring[i], r1 = ring[(i + 1) % 8];
+        const sh = 0.72 + 0.42 * faceShade(p1, r0, r1);
+        pushPoly(queue, proj, [p1, r0, r1], shadeHex(color, sh, 0.98), null);
+      }
+    }
+
+    function traceRoundRect(g, x, y, w, h, r) {
+      const rr = Math.min(r, w / 2, h / 2);
+      g.beginPath();
+      g.moveTo(x + rr, y);
+      g.arcTo(x + w, y, x + w, y + h, rr);
+      g.arcTo(x + w, y + h, x, y + h, rr);
+      g.arcTo(x, y + h, x, y, rr);
+      g.arcTo(x, y, x + w, y, rr);
+      g.closePath();
+    }
+
+    function drawPillLabel(g, x, y, text, color = '#f1f5ff', bg = 'rgba(6,21,42,0.82)', border = 'rgba(113,225,206,0.32)', W = 900) {
+      g.save();
+      g.font = '600 12px -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif';
+      const tw = g.measureText(text).width;
+      const padX = 8, h = 22, w = tw + padX * 2;
+      const cx = Math.max(w / 2 + 6, Math.min(W - w / 2 - 6, x));
+      const cy = Math.max(h / 2 + 4, y);
+      const rx = cx - w / 2, ry = cy - h / 2;
+      traceRoundRect(g, rx, ry, w, h, 11);
+      g.fillStyle = bg;
+      g.fill();
+      if (border) { g.strokeStyle = border; g.lineWidth = 1; g.stroke(); }
+      g.fillStyle = color;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(text, cx, cy + 0.5);
+      g.restore();
+    }
+
+    // ============== SCENE 3: 3D SPACE ARROWS ==============
+    function drawGeoScene(W, H) {
+      const proj = createProjector(W, H);
+      const queue = [];
+      const labels = [];
+      const theta = state.angle * Math.PI / 180;
+      const phi = state.phi * Math.PI / 180;
+      const cos = clean(Math.cos(theta)), sin = clean(Math.sin(theta));
+      const bx = clean(state.b * cos);
+      const rPerp = clean(state.b * sin);
+      const by = clean(rPerp * Math.cos(phi));
+      const bz = clean(rPerp * Math.sin(phi));
+      const zero = state.a === 0 || state.b === 0;
+      const projColor = bx > 0 ? '#3ddc84' : bx < 0 ? '#ff6b6b' : '#9eb4cf';
+
+      // Subtle XZ floor grid at y = -2.2 for spatial grounding
+      const floorY = -2.4;
+      for (let t = -4; t <= 4; t++) {
+        pushLine(queue, proj, [t, floorY, -4], [t, floorY, 4], '#244066', 1, null, 0.36);
+        pushLine(queue, proj, [-4, floorY, t], [4, floorY, t], '#244066', 1, null, 0.36);
+      }
+
+      // 3D Coordinate axes
+      pushLine(queue, proj, [-4.5, 0, 0], [4.6, 0, 0], '#6e89ad', 1.4, null, 0.78);
+      pushLine(queue, proj, [0, -2.4, 0], [0, 4.3, 0], '#6e89ad', 1.2, [4, 4], 0.58);
+      pushLine(queue, proj, [0, 0, -4.2], [0, 0, 4.2], '#6e89ad', 1.2, [4, 4], 0.58);
+
+      // Axis ticks on X
+      for (let t = -4; t <= 4; t += 2) {
+        if (t !== 0) pushLine(queue, proj, [t, -0.1, 0], [t, 0.1, 0], '#89a4c7', 1.2, null, 0.7);
+      }
+
+      // Translucent 3D "Zero Wall" (YZ plane at x = 0, perpendicular to a)
+      const wallR = 3.2;
+      const wallSegs = 28;
+      const wallPts = [];
+      for (let i = 0; i < wallSegs; i++) {
+        const a = (i / wallSegs) * Math.PI * 2;
+        wallPts.push([0, Math.cos(a) * wallR, Math.sin(a) * wallR]);
+      }
+      const wallFill = (!zero && state.angle === 90)
+        ? 'rgba(113, 225, 206, 0.18)'
+        : 'rgba(121, 173, 255, 0.09)';
+      const wallStroke = (!zero && state.angle === 90)
+        ? 'rgba(113, 225, 206, 0.75)'
+        : 'rgba(121, 173, 255, 0.38)';
+      pushPoly(queue, proj, wallPts, wallFill, wallStroke, 1.4);
+      // Crosshair inside zero wall
+      pushLine(queue, proj, [0, -wallR, 0], [0, wallR, 0], wallStroke, 1, [3, 4], 0.6);
+      pushLine(queue, proj, [0, 0, -wallR], [0, 0, wallR], wallStroke, 1, [3, 4], 0.6);
+
+      // Equal-dot-product 3D cone ring at x = bx (shows phi rotation invariance!)
+      if (!zero && rPerp > 0.12) {
+        const ringSegs = 32;
+        for (let i = 0; i < ringSegs; i++) {
+          const a0 = (i / ringSegs) * Math.PI * 2;
+          const a1 = ((i + 1) / ringSegs) * Math.PI * 2;
+          pushLine(
+            queue, proj,
+            [bx, rPerp * Math.cos(a0), rPerp * Math.sin(a0)],
+            [bx, rPerp * Math.cos(a1), rPerp * Math.sin(a1)],
+            projColor, 1.5, [3, 4], 0.48
+          );
+        }
+        // Subtle translucent right triangle (0,0,0) - (bx,0,0) - (bx,by,bz)
+        if (Math.abs(bx) > 0.08) {
+          pushPoly(queue, proj, [[0, 0, 0], [bx, 0, 0], [bx, by, bz]], shadeHex(projColor, 1, 0.12), null);
+        }
+        // Perpendicular light ray from b tip to a-axis foot (bx, 0, 0)
+        pushLine(queue, proj, [bx, by, bz], [bx, 0, 0], projColor, 2.2, [5, 4], 0.92);
+        // 3D right-angle mark at (bx, 0, 0)
+        const sq = Math.min(0.32, rPerp * 0.35);
+        const dirX = bx >= 0 ? -sq : sq;
+        const pY = (by / rPerp) * sq, pZ = (bz / rPerp) * sq;
+        pushLine(queue, proj, [bx + dirX, 0, 0], [bx + dirX, pY, pZ], projColor, 1.5, null, 0.85);
+        pushLine(queue, proj, [bx + dirX, pY, pZ], [bx, pY, pZ], projColor, 1.5, null, 0.85);
+      }
+
+      // Highlighted 3D shadow bar slightly below x-axis (visible even at 0° / 180°)
+      const shY = -0.34;
+      if (!zero) {
+        if (Math.abs(bx) > 1e-4) {
+          pushLine(queue, proj, [0, 0, 0], [0, shY - 0.12, 0], projColor, 1.4, null, 0.72);
+          pushLine(queue, proj, [bx, 0, 0], [bx, shY - 0.12, 0], projColor, 1.4, null, 0.72);
+          pushLine(queue, proj, [0, shY, 0], [bx, shY, 0], projColor, 8.5, null, 0.94);
+        } else {
+          // 90° ring at origin
+          const o2 = proj.project([0, shY, 0]);
+          queue.push({
+            depth: o2.depth - 0.1,
+            draw(g) {
+              g.beginPath(); g.arc(o2.x, o2.y, 7, 0, Math.PI * 2);
+              g.strokeStyle = '#71e1ce'; g.lineWidth = 2.5; g.stroke();
+            }
+          });
+        }
+      }
+
+      // Angle arc between a and b in their 3D plane
+      if (!zero && state.angle > 2) {
+        const arcR = 0.95;
+        const steps = Math.max(6, Math.round(state.angle / 9));
+        for (let i = 0; i < steps; i++) {
+          const t0 = (i / steps) * theta, t1 = ((i + 1) / steps) * theta;
+          const pA = [arcR * Math.cos(t0), arcR * Math.sin(t0) * Math.cos(phi), arcR * Math.sin(t0) * Math.sin(phi)];
+          const pB = [arcR * Math.cos(t1), arcR * Math.sin(t1) * Math.cos(phi), arcR * Math.sin(t1) * Math.sin(phi)];
+          pushLine(queue, proj, pA, pB, projColor, 2, null, 0.9);
+        }
+      }
+
+      // 3D Vector arrows a & b
+      if (state.a > 0) pushArrow3D(queue, proj, [0, 0, 0], [state.a, 0, 0], '#58a6ff', 5.2, false);
+      if (state.b > 0) pushArrow3D(queue, proj, [0, 0, 0], [bx, by, bz], '#ff9d4d', 4.2, false);
+
+      // Origin glowing sphere
+      const orig = proj.project([0, 0, 0]);
+      queue.push({
+        depth: orig.depth - 0.05,
+        draw(g) {
+          g.beginPath(); g.arc(orig.x, orig.y, 4.5, 0, Math.PI * 2);
+          g.fillStyle = '#f1f5ff'; g.fill();
+        }
+      });
+
+      // Render sorted 3D scene
+      queue.sort((u, v) => v.depth - u.depth);
+      for (const item of queue) item.draw(ctx);
+
+      // Crisp 2D projected HUD labels
+      const pXPos = proj.project([4.75, 0.15, 0]);
+      const pXNeg = proj.project([-4.55, 0.15, 0]);
+      const pYTop = proj.project([0, 4.45, 0]);
+      const pZPos = proj.project([0, 0, 4.45]);
+      const pWall = proj.project([0, wallR + 0.35, -0.3]);
+
+      ctx.save();
+      ctx.font = '600 12px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(61,220,132,0.88)';
+      ctx.fillText('同向区 (+x)', Math.min(W - 44, Math.max(44, pXPos.x)), Math.max(18, pXPos.y - 8));
+      ctx.fillStyle = 'rgba(255,107,107,0.88)';
+      ctx.fillText('反向区 (−x)', Math.min(W - 44, Math.max(44, pXNeg.x)), Math.max(18, pXNeg.y - 8));
+      ctx.fillStyle = 'rgba(158,180,207,0.8)';
+      ctx.fillText('y', pYTop.x, Math.max(16, pYTop.y));
+      ctx.fillText('z', pZPos.x, Math.min(H - 12, pZPos.y + 12));
+      ctx.restore();
+
+      drawPillLabel(ctx, pWall.x, pWall.y, '零分墙 (x = 0)', '#9dc5ff', 'rgba(15,32,56,0.82)', 'rgba(121,173,255,0.45)', W);
+
+      if (state.a > 0) {
+        const pa = proj.project([state.a + 0.35, 0.38, 0]);
+        drawPillLabel(ctx, pa.x, pa.y, 'a (' + fmt(state.a) + ')', '#7cc0ff', 'rgba(6,21,42,0.86)', 'rgba(88,166,255,0.55)', W);
+      }
+      if (state.b > 0) {
+        const pb = proj.project([bx, by + 0.45, bz]);
+        drawPillLabel(ctx, pb.x, pb.y - 4, 'b (' + fmt(state.b) + ')', '#ffba7a', 'rgba(6,21,42,0.86)', 'rgba(255,157,77,0.55)', W);
+      }
+      if (!zero) {
+        const ps = proj.project([bx / 2, shY - 0.55, 0]);
+        const sText = Math.abs(bx) <= 1e-4
+          ? '影子 = 0（贴在零分墙上）'
+          : 'b 的影子 = ' + fmtSigned(bx) + (bx > 0 ? '（顺着 a）' : '（背着 a）');
+        drawPillLabel(ctx, ps.x, Math.min(H - 22, ps.y + 6), sText, projColor, 'rgba(6,21,42,0.9)', projColor, W);
+      }
+    }
+
+    // ============== SCENE 2: 3D NINE-GRID GLASS PLATES ==============
+    function drawNineScene(W, H) {
+      const proj = createProjector(W, H);
+      const queue = [];
+      const weights = kernels[state.kernel];
+      const mean = state.kernel === 'mean';
+      const parts = state.pixels.map((v, i) => v * weights[i]);
+      const shown = Math.min(state.ninePhase, 9);
+      const sum = clean(parts.slice(0, shown).reduce((acc, v) => acc + v, 0));
+
+      const plateCenters = [-4.0, -0.5, 3.0]; // x, w, products
+      const cellStep = 0.86;
+
+      // Glass substrate plates at y = 0
+      for (const px of plateCenters) {
+        pushPoly(
+          queue, proj,
+          [[px - 1.45, 0, -1.45], [px + 1.45, 0, -1.45], [px + 1.45, 0, 1.45], [px - 1.45, 0, 1.45]],
+          'rgba(121, 173, 255, 0.08)', 'rgba(121, 173, 255, 0.35)', 1.2
+        );
+      }
+
+      // Draw 3x3 3D blocks for each plate
+      for (let i = 0; i < 9; i++) {
+        const r = Math.floor(i / 3) - 1;
+        const c = (i % 3) - 1;
+        const active = state.ninePhase === i + 1;
+        const gx = c * cellStep, gz = r * cellStep;
+
+        // Plate 1: Pixels x (0 flat dark tile, 1 glowing cyan block)
+        const pv = state.pixels[i];
+        pushBox(
+          queue, proj,
+          plateCenters[0] + gx, 0, gz,
+          0.66, pv ? 1.15 : 0.14, 0.66,
+          active ? '#71e1ce' : (pv ? '#58a6ff' : '#1b314f'),
+          pv ? 0.96 : 0.72,
+          active ? '#ffffff' : 'rgba(255,255,255,0.22)'
+        );
+
+        // Plate 2: Weights w (+ rises UP, - dips DOWN below glass plate!)
+        const wv = weights[i];
+        const wh = mean ? 0.45 : (wv === 0 ? 0.12 : wv * 1.15);
+        const wColor = wv > 0 ? '#58a6ff' : wv < 0 ? '#ff9d4d' : '#263d5c';
+        pushBox(
+          queue, proj,
+          plateCenters[1] + gx, 0, gz,
+          0.66, wh, 0.66,
+          active ? '#ffcf78' : wColor,
+          wv === 0 ? 0.65 : 0.94,
+          active ? '#ffffff' : 'rgba(255,255,255,0.2)'
+        );
+
+        // Plate 3: Contributions x*w (revealed up to shown)
+        if (i < shown) {
+          const cv = parts[i];
+          const ch = cv === 0 ? 0.12 : (mean ? 0.5 : cv * 1.15);
+          const cColor = cv > 0 ? '#3ddc84' : cv < 0 ? '#ff6b6b' : '#263d5c';
+          pushBox(
+            queue, proj,
+            plateCenters[2] + gx, 0, gz,
+            0.66, ch, 0.66,
+            cColor,
+            cv === 0 ? 0.6 : 0.96,
+            active ? '#ffffff' : 'rgba(255,255,255,0.22)'
+          );
+        } else {
+          pushBox(queue, proj, plateCenters[2] + gx, 0, gz, 0.62, 0.08, 0.62, '#102138', 0.45, 'rgba(121,173,255,0.18)');
+        }
+
+        // Animated light arcs linking current cell across plates
+        if (active) {
+          const y1 = pv ? 1.25 : 0.2;
+          const y2 = wh >= 0 ? wh + 0.15 : wh - 0.15;
+          pushLine(queue, proj, [plateCenters[0] + gx, y1, gz], [plateCenters[1] + gx, y2, gz], '#71e1ce', 2.4, [5, 4], 0.92);
+          pushLine(queue, proj, [plateCenters[1] + gx, y2, gz], [plateCenters[2] + gx, parts[i] >= 0 ? 1.2 : -1.2, gz], '#ffcf78', 2.4, [5, 4], 0.92);
+        }
+      }
+
+      // 4th pillar on far right: Accumulated Total Score Tower
+      const totX = 5.4;
+      pushPoly(
+        queue, proj,
+        [[totX - 0.85, 0, -0.85], [totX + 0.85, 0, -0.85], [totX + 0.85, 0, 0.85], [totX - 0.85, 0, 0.85]],
+        'rgba(255, 207, 120, 0.10)', 'rgba(255, 207, 120, 0.45)', 1.2
+      );
+      const totH = Math.abs(sum) < 1e-6 ? 0.14 : Math.max(-2.6, Math.min(2.6, sum * 0.72));
+      const totCol = sum > 0 ? '#3ddc84' : sum < 0 ? '#ff6b6b' : '#71e1ce';
+      pushBox(queue, proj, totX, 0, 0, 1.05, totH, 1.05, totCol, 0.96, 'rgba(255,255,255,0.3)');
+
+      queue.sort((u, v) => v.depth - u.depth);
+      for (const item of queue) item.draw(ctx);
+
+      // Plate titles
+      const lp1 = proj.project([plateCenters[0], -1.75, 1.5]);
+      const lp2 = proj.project([plateCenters[1], -1.75, 1.5]);
+      const lp3 = proj.project([plateCenters[2], -1.75, 1.5]);
+      const lp4 = proj.project([totX, totH >= 0 ? totH + 0.65 : totH - 0.65, 0]);
+      drawPillLabel(ctx, lp1.x, Math.min(H - 18, lp1.y), '像素 x', '#7cc0ff', 'rgba(6,21,42,0.85)', 'rgba(88,166,255,0.45)', W);
+      drawPillLabel(ctx, lp2.x, Math.min(H - 18, lp2.y), '权重 w (正上/负下)', '#ffcf78', 'rgba(6,21,42,0.85)', 'rgba(255,207,120,0.45)', W);
+      drawPillLabel(ctx, lp3.x, Math.min(H - 18, lp3.y), '各格贡献 x×w', '#71e1ce', 'rgba(6,21,42,0.85)', 'rgba(113,225,206,0.45)', W);
+      drawPillLabel(ctx, lp4.x, Math.max(20, Math.min(H - 20, lp4.y)), '总分 ' + fmtSigned(sum), totCol, 'rgba(6,21,42,0.9)', totCol, W);
+    }
+
+    // ============== SCENE 1: 3D SHOPPING BLOCKS ==============
+    function drawShopScene(W, H) {
+      const proj = createProjector(W, H);
+      const queue = [];
+      const qty = baseQty.map(v => v * state.factor);
+      const parts = qty.map((v, i) => v * prices[i]);
+      const count = Math.min(state.shopPhase, 3);
+
+      // Base table
+      pushPoly(
+        queue, proj,
+        [[-5.2, -1.6, -2.0], [5.4, -1.6, -2.0], [5.4, -1.6, 2.0], [-5.2, -1.6, 2.0]],
+        'rgba(121, 173, 255, 0.08)', 'rgba(121, 173, 255, 0.35)', 1.2
+      );
+
+      const xs = [-3.6, -1.3, 1.0];
+      const unitScale = 0.19;
+      for (let i = 0; i < 3; i++) {
+        const active = state.shopPhase === i + 1;
+        const done = state.shopPhase > i;
+        const cubeH = prices[i] * unitScale;
+        let curY = -1.6;
+        for (let k = 0; k < qty[i]; k++) {
+          pushBox(
+            queue, proj,
+            xs[i], curY, 0,
+            1.25, cubeH - 0.04, 1.25,
+            shopColors[i],
+            done ? 0.96 : 0.45,
+            active ? '#ffffff' : 'rgba(255,255,255,0.22)'
+          );
+          curY += cubeH;
+        }
+        if (active) {
+          pushLine(queue, proj, [xs[i], curY + 0.1, 0], [3.6, -1.6 + parts.slice(0, i + 1).reduce((a, b) => a + b, 0) * unitScale, 0], '#71e1ce', 2.4, [5, 4], 0.9);
+        }
+      }
+
+      // Total stacked tower on right (x = 3.6)
+      let stackY = -1.6;
+      for (let i = 0; i < count; i++) {
+        const segH = parts[i] * unitScale;
+        pushBox(queue, proj, 3.6, stackY, 0, 1.45, segH - 0.03, 1.45, shopColors[i], 0.96, 'rgba(255,255,255,0.28)');
+        stackY += segH;
+      }
+      if (count === 0) {
+        pushBox(queue, proj, 3.6, -1.6, 0, 1.45, 0.14, 1.45, '#1b314f', 0.65, 'rgba(113,225,206,0.35)');
+      }
+
+      queue.sort((u, v) => v.depth - u.depth);
+      for (const item of queue) item.draw(ctx);
+
+      // Labels
+      for (let i = 0; i < 3; i++) {
+        const topY = -1.6 + qty[i] * prices[i] * unitScale + 0.42;
+        const pt = proj.project([xs[i], topY, 0]);
+        const pb = proj.project([xs[i], -2.15, 0.7]);
+        const subTxt = state.shopPhase > i ? qty[i] + '×' + prices[i] + ' = ¥' + parts[i] : qty[i] + ' 件 × ¥' + prices[i];
+        drawPillLabel(ctx, pt.x, Math.max(18, pt.y), subTxt, shopColors[i], 'rgba(6,21,42,0.88)', shopColors[i], W);
+        drawPillLabel(ctx, pb.x, Math.min(H - 18, pb.y), names[i], '#dce8fa', 'rgba(6,21,42,0.8)', 'rgba(158,180,207,0.3)', W);
+      }
+      const sum = parts.slice(0, count).reduce((a, b) => a + b, 0);
+      const ptTot = proj.project([3.6, Math.max(-1.0, stackY + 0.5), 0]);
+      drawPillLabel(ctx, ptTot.x, Math.max(18, ptTot.y), '总价 ¥' + sum, '#71e1ce', 'rgba(6,21,42,0.92)', '#71e1ce', W);
+    }
+
+    // ============== UI RENDERING & STATE SYNC ==============
+    function stopPlay() {
+      playMode = null;
+      if (stepTimer !== null) { clearTimeout(stepTimer); stepTimer = null; }
+      syncButtons();
+    }
+
+    function syncButtons() {
+      $('g3-play-angle').setAttribute('aria-pressed', String(playMode === 'geo-angle'));
+      $('g3-play-angle').textContent = playMode === 'geo-angle' ? '暂停演示' : '播放：同向穿墙到反向';
+      $('g3-play-cone').setAttribute('aria-pressed', String(playMode === 'geo-cone'));
+      $('g3-play-cone').textContent = playMode === 'geo-cone' ? '暂停旋转' : '播放：绕 a 转圈（看点积不变）';
+      $('n3-play').setAttribute('aria-pressed', String(playMode === 'nine'));
+      $('n3-play').textContent = playMode === 'nine' ? '暂停' : (state.ninePhase === 10 ? '再算一遍' : '播放 3D 九格计分');
+      $('s3-play').setAttribute('aria-pressed', String(playMode === 'shop'));
+      $('s3-play').textContent = playMode === 'shop' ? '暂停' : (state.shopPhase === 4 ? '再看一遍' : '播放慢动作');
+    }
+
+    function renderHeaderCopy() {
+      const bridge = $('t3-bridge');
+      const legend = $('t3-legend');
+      if (state.tab === 'geo') {
+        bridge.innerHTML = '<strong>3D 怎么看？</strong>把 <strong>a</strong> 当成标准方向，半透明圆盘是垂直于 a 的「<strong>零分墙</strong>」。拖动旋转 3D 视角可以看到：<strong>b</strong> 在墙前影子为正、贴墙影子缩成 0、穿墙到后面影子变负；绕着 a 转圈改变 y 和 z 时，影子与点积完全不变。';
+        legend.innerHTML =
+          '<span><span class="swatch" style="background:#58a6ff"></span>a（标准方向）</span>' +
+          '<span><span class="swatch" style="background:#ff9d4d"></span>b（输入方向）</span>' +
+          '<span><span class="swatch" style="background:linear-gradient(90deg,#3ddc84 50%,#ff6b6b 50%)"></span>影子（正绿 / 负红）</span>' +
+          '<span><span class="swatch" style="background:rgba(121,173,255,0.65)"></span>零分墙 (x=0)</span>';
+      } else if (state.tab === 'nine') {
+        bridge.innerHTML = '<strong>3D 九格怎么看？</strong>左侧是 0/1 <strong>像素积木</strong>，中间是<strong>权重模板</strong>（正权重向上凸，负权重向下凹穿出玻璃板），右侧逐格长出<strong>各格贡献</strong>，最右边合成实时点积总分。';
+        legend.innerHTML =
+          '<span><span class="swatch" style="background:#58a6ff"></span>亮像素 / 正权重（向上）</span>' +
+          '<span><span class="swatch" style="background:#ff9d4d"></span>负权重（向下）</span>' +
+          '<span><span class="swatch" style="background:#3ddc84"></span>正贡献</span>' +
+          '<span><span class="swatch" style="background:#ff6b6b"></span>负贡献</span>';
+      } else {
+        bridge.innerHTML = '<strong>3D 购物怎么看？</strong>每样商品按<strong>数量</strong>堆成一摞 3D 方块（每块高度代表单价），右侧把三笔小计直接叠成<strong>总价高塔</strong>——试试切到「每样数量翻倍」，整座塔会一起翻倍。';
+        legend.innerHTML =
+          '<span><span class="swatch" style="background:#58a6ff"></span>铅笔 (¥3/件)</span>' +
+          '<span><span class="swatch" style="background:#b794ff"></span>本子 (¥5/件)</span>' +
+          '<span><span class="swatch" style="background:#ff9d4d"></span>橡皮 (¥1/件)</span>';
+      }
+    }
+
+    function renderGeoUI() {
+      const theta = state.angle * Math.PI / 180;
+      const phi = state.phi * Math.PI / 180;
+      const cos = clean(Math.cos(theta)), sin = clean(Math.sin(theta));
+      const bx = clean(state.b * cos);
+      const rPerp = clean(state.b * sin);
+      const by = clean(rPerp * Math.cos(phi));
+      const bz = clean(rPerp * Math.sin(phi));
+      const value = clean(state.a * bx);
+      const zero = state.a === 0 || state.b === 0;
+      const sign = value > 0 ? 'positive' : value < 0 ? 'negative' : 'zero';
+
+      $('g3-angle').value = String(state.angle);
+      $('g3-phi').value = String(state.phi);
+      $('g3-len-a').value = String(state.a);
+      $('g3-len-b').value = String(state.b);
+      $('g3-angle').disabled = zero;
+      $('g3-phi').disabled = zero || state.angle === 0 || state.angle === 180;
+      $('g3-angle-out').textContent = zero ? '未定义' : state.angle + '°';
+      $('g3-phi-out').textContent = (zero || state.angle === 0 || state.angle === 180) ? '—' : state.phi + '°';
+      $('g3-a-out').textContent = fmt(state.a);
+      $('g3-b-out').textContent = fmt(state.b);
+
+      let badge, sense;
+      if (zero) {
+        badge = '长度为 0 · 无方向';
+        sense = '只要 a 或 b 长度为 0，就谈不上方向，点积直接为 0。';
+      } else if (state.angle === 0) {
+        badge = '完全同向（0°）· 正分拉满';
+        sense = 'b 完全顺着 a，影子最长（' + fmtSigned(bx) + '），在零分墙正前方拿到最大正分。';
+      } else if (state.angle < 90) {
+        badge = state.angle === 45 ? '墙前顺路（45° · 像右边亮）' : '在零分墙前方（锐角）· 得正分';
+        sense = 'b 在零分墙前，影子朝前（' + fmtSigned(bx) + '）；垂直平面里的 y=' + fmt(by) + '、z=' + fmt(bz) + ' 都乘 0 不算分。';
+      } else if (state.angle === 90) {
+        badge = '正贴在零分墙上（90° · 像上边亮）';
+        sense = 'b 无论在零分墙上绕 φ 转到哪个朝向，落在 a 上的影子永远是 0，点积恒等于 0。';
+      } else if (state.angle < 180) {
+        badge = state.angle === 135 ? '穿墙偏反（135° · 像左边亮）' : '穿到零分墙后方（钝角）· 变负分';
+        sense = 'b 穿过零分墙落到后方，影子翻为负（' + fmtSigned(bx) + '），拖低总分变成负数。';
+      } else {
+        badge = '完全反向（180°）· 负分拉满';
+        sense = 'b 与 a 正面唱反调，影子朝后最长（' + fmtSigned(bx) + '），拿到当前长度下的最大负分。';
+      }
+      const badgeEl = $('g3-badge');
+      badgeEl.textContent = badge;
+      badgeEl.dataset.sign = sign;
+      $('g3-sense').textContent = sense;
+      $('g3-dot').textContent = '点积 a·b = ' + (Number.isInteger(value) ? '' : '约 ') + fmtSigned(value);
+      $('g3-cos').textContent = zero ? '方向一致度：未定义' : 'cos θ = ' + fmt(cos);
+
+      const maxRange = 16;
+      const pct = Math.min(50, Math.abs(value) / maxRange * 50);
+      const fill = $('g3-meter-fill'), cap = $('g3-meter-cap');
+      fill.dataset.sign = sign;
+      if (value > 0) { fill.style.left = '50%'; fill.style.width = pct + '%'; }
+      else if (value < 0) { fill.style.left = (50 - pct) + '%'; fill.style.width = pct + '%'; }
+      else { fill.style.left = '50%'; fill.style.width = '0%'; }
+      const capPct = Math.min(50, (state.a * state.b) / maxRange * 50);
+      cap.style.left = (50 - capPct) + '%';
+      cap.style.width = (capPct * 2) + '%';
+      cap.hidden = zero;
+
+      root.querySelectorAll('[data-g3-angle]').forEach(btn => {
+        btn.disabled = zero;
+        btn.setAttribute('aria-pressed', String(!zero && Number(btn.dataset.g3Angle) === state.angle));
+      });
+
+      const approx = Number.isInteger(value) ? '＝ ' : '≈ ';
+      const bExact = Number.isInteger(bx) && Number.isInteger(by) && Number.isInteger(bz);
+      $('g3-eq-shadow').innerHTML = zero
+        ? '<span class="eq-label">影子算式</span>长度为 0 → 点积 ＝ 0'
+        : '<span class="eq-label">影子算式</span>a 长度 ' + fmt(state.a) + ' × b 的影子 ' + fmtSigned(bx) + ' ' + approx + fmtSigned(value) + '　（即 ' + fmt(state.a) + ' × ' + fmt(state.b) + ' × cos ' + state.angle + '°）';
+      $('g3-eq-coord').innerHTML = '<span class="eq-label">3D 坐标</span>a = [' + fmt(state.a) + ', 0, 0]　b ' + (bExact ? '= ' : '≈ ') + '[' + fmt(bx) + ', ' + fmt(by) + ', ' + fmt(bz) + ']';
+      $('g3-eq-calc').innerHTML = '<span class="eq-label">坐标计分</span>' + fmt(state.a) + '×' + signedParen(bx) + '（顺向） + 0×' + signedParen(by) + ' + 0×' + signedParen(bz) + '（垂直 y,z 全不算分） ' + approx + fmtSigned(value);
+      root.dataset.geoDot = String(value);
+      root.dataset.geoPhi = String(state.phi);
+    }
+
+    // Build 9-grid clickable editor buttons
+    const pixelBtns = [];
+    for (let i = 0; i < 9; i++) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pixel-cell';
+      b.addEventListener('click', () => {
+        stopPlay();
+        state.pixels[i] = 1 - state.pixels[i];
+        state.preset = 'custom';
+        state.ninePhase = 10;
+        renderNineUI();
+      });
+      $('n3-pixels').appendChild(b);
+      pixelBtns.push(b);
+    }
+
+    function renderNineUI() {
+      $('n3-preset').value = state.preset;
+      $('n3-kernel').value = state.kernel;
+      const weights = kernels[state.kernel], mean = state.kernel === 'mean';
+      const parts = state.pixels.map((v, i) => v * weights[i]);
+      const shown = Math.min(state.ninePhase, 9);
+      const sum = clean(parts.slice(0, shown).reduce((a, b) => a + b, 0));
+      for (let i = 0; i < 9; i++) {
+        pixelBtns[i].textContent = String(state.pixels[i]);
+        pixelBtns[i].setAttribute('aria-pressed', String(state.pixels[i] === 1));
+      }
+      const exact = mean ? state.pixels.slice(0, shown).reduce((a, b) => a + b, 0) + '/9' + (Number.isInteger(sum) ? ' = ' : ' ≈ ') : '';
+      $('n3-total').textContent = (state.ninePhase >= 10 ? '点积总分：' : '已累加 ' + shown + '/9 格：') + exact + fmtSigned(sum);
+      if (state.ninePhase === 0) $('n3-detail').textContent = '点「播放 3D 九格计分」或「下一步」，看像素块和权重柱逐格配对。';
+      else if (state.ninePhase <= 9) {
+        const i = state.ninePhase - 1;
+        $('n3-detail').textContent = '第 ' + (Math.floor(i / 3) + 1) + ' 行第 ' + (i % 3 + 1) + ' 列：像素 ' + state.pixels[i] + ' × 权重 ' + (mean ? '1/9' : signedParen(weights[i])) + ' = ' + (mean && parts[i] ? '1/9' : fmtSigned(parts[i])) + '。';
+      } else if (mean) {
+        $('n3-detail').textContent = '平均模板每格向上凸起 1/9，合起来测的是九格平均亮度。';
+      } else {
+        const pos = state.kernel === 'vertical' ? '右边' : '下边';
+        const neg = state.kernel === 'vertical' ? '左边' : '上边';
+        $('n3-detail').textContent = sum === 0
+          ? pos + '和' + neg + '的正负贡献刚好抵消，总分柱归零（对应 3D 零分墙 90°）。'
+          : (sum > 0 ? pos : neg) + '更亮，右侧总分柱' + (sum > 0 ? '向上冲正' : '向下变负') + '（按模板产生加权响应，不是概率）。';
+      }
+      $('n3-step').textContent = state.ninePhase >= 10 ? '从头开始' : '下一步';
+      syncButtons();
+    }
+
+    // Build shopping rows
+    const shopRows = [];
+    names.forEach((name, i) => {
+      const tr = document.createElement('tr');
+      for (let j = 0; j < 4; j++) tr.appendChild(document.createElement('td'));
+      tr.children[0].textContent = name;
+      $('s3-rows').appendChild(tr);
+      shopRows.push(tr);
+    });
+
+    function renderShopUI() {
+      $('s3-factor').value = String(state.factor);
+      const qty = baseQty.map(v => v * state.factor);
+      const parts = qty.map((v, i) => v * prices[i]);
+      const count = Math.min(state.shopPhase, 3);
+      const sum = parts.slice(0, count).reduce((a, b) => a + b, 0);
+      shopRows.forEach((tr, i) => {
+        tr.dataset.current = String(state.shopPhase === i + 1);
+        tr.children[1].textContent = qty[i] + ' 件';
+        tr.children[2].textContent = prices[i] + ' 元';
+        tr.children[3].textContent = state.shopPhase > i ? qty[i] + ' × ' + prices[i] + ' = ' + parts[i] + ' 元' : '待计算';
+      });
+      $('s3-total').textContent = (state.shopPhase === 4 ? '总价（点积）：' : '已累加：') + sum + ' 元';
+      if (state.shopPhase === 0) $('s3-detail').textContent = '每种商品按数量堆起 3D 积木，再把三笔小计叠到右侧总价塔上。';
+      else if (state.shopPhase <= 3) {
+        const i = state.shopPhase - 1;
+        $('s3-detail').textContent = names[i] + '：' + qty[i] + ' 件 × ' + prices[i] + ' 元 = ' + parts[i] + ' 元，叠加到总价塔。';
+      } else {
+        $('s3-detail').textContent = '数量向量与单价向量的点积 = ' + sum + ' 元；每样数量翻倍时，总价高塔也会精确翻倍。';
+      }
+      $('s3-step').textContent = state.shopPhase === 4 ? '从头开始' : '下一步';
+      syncButtons();
+    }
+
+    function selectTab(tab) {
+      if (!['shop', 'nine', 'geo'].includes(tab)) return;
+      stopPlay();
+      state.tab = tab;
+      ['shop', 'nine', 'geo'].forEach(t => {
+        const active = t === tab;
+        $('t3-tab-' + t).setAttribute('aria-selected', String(active));
+        $('t3-' + t).hidden = !active;
+      });
+      applyCamPreset('iso', false);
+      renderHeaderCopy();
+      if (tab === 'geo') renderGeoUI();
+      else if (tab === 'nine') renderNineUI();
+      else renderShopUI();
+      try { history.replaceState(null, '', '#' + tab); } catch {}
+    }
+
+    // Event wiring
+    ['shop', 'nine', 'geo'].forEach(t => {
+      $('t3-tab-' + t).addEventListener('click', () => selectTab(t));
+    });
+    ['iso', 'front', 'top'].forEach(k => {
+      $('cam-' + k).addEventListener('click', () => {
+        state.autoOrbit = false;
+        $('cam-orbit').setAttribute('aria-pressed', 'false');
+        applyCamPreset(k, false);
+      });
+    });
+    $('cam-orbit').addEventListener('click', () => {
+      state.autoOrbit = !state.autoOrbit;
+      $('cam-orbit').setAttribute('aria-pressed', String(state.autoOrbit));
+    });
+
+    // Pointer drag orbit on 3D canvas
+    const wrap = $('t3-canvas-wrap');
+    let dragging = false, lastX = 0, lastY = 0;
+    wrap.addEventListener('pointerdown', e => {
+      dragging = true;
+      lastX = e.clientX; lastY = e.clientY;
+      state.autoOrbit = false;
+      $('cam-orbit').setAttribute('aria-pressed', 'false');
+      try { wrap.setPointerCapture(e.pointerId); } catch {}
+    });
+    wrap.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX, dy = e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY;
+      state.targetYaw += dx * 0.009;
+      state.targetPitch = Math.max(-1.05, Math.min(1.42, state.targetPitch + dy * 0.008));
+      ['iso', 'front', 'top'].forEach(k => $('cam-' + k).setAttribute('aria-pressed', 'false'));
+    });
+    const endDrag = () => { dragging = false; };
+    wrap.addEventListener('pointerup', endDrag);
+    wrap.addEventListener('pointercancel', endDrag);
+
+    // Tab 3 controls
+    for (const [id, key] of [['g3-angle', 'angle'], ['g3-phi', 'phi'], ['g3-len-a', 'a'], ['g3-len-b', 'b']]) {
+      $(id).addEventListener('input', e => {
+        stopPlay();
+        state[key] = Number(e.target.value);
+        renderGeoUI();
+      });
+    }
+    root.querySelectorAll('[data-g3-angle]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        stopPlay();
+        state.angle = Number(btn.dataset.g3Angle);
+        renderGeoUI();
+      });
+    });
+    $('g3-play-angle').addEventListener('click', () => {
+      if (playMode === 'geo-angle') { stopPlay(); return; }
+      stopPlay();
+      if (!state.a || !state.b) return;
+      state.angle = 0;
+      animAngle = 0;
+      playMode = 'geo-angle';
+      renderGeoUI();
+      syncButtons();
+    });
+    $('g3-play-cone').addEventListener('click', () => {
+      if (playMode === 'geo-cone') { stopPlay(); return; }
+      stopPlay();
+      if (!state.a || !state.b) return;
+      if (state.angle === 0 || state.angle === 180) state.angle = 45;
+      animPhi = state.phi;
+      playMode = 'geo-cone';
+      renderGeoUI();
+      syncButtons();
+    });
+
+    // Tab 2 controls
+    $('n3-preset').addEventListener('change', e => {
+      if (!patterns[e.target.value]) return;
+      stopPlay();
+      state.preset = e.target.value;
+      state.pixels = patterns[state.preset].slice();
+      state.ninePhase = 10;
+      renderNineUI();
+    });
+    $('n3-kernel').addEventListener('change', e => {
+      stopPlay();
+      state.kernel = e.target.value;
+      state.ninePhase = 10;
+      renderNineUI();
+    });
+    function stepNine() {
+      state.ninePhase = state.ninePhase >= 10 ? 0 : state.ninePhase + 1;
+      renderNineUI();
+    }
+    $('n3-step').addEventListener('click', () => { stopPlay(); stepNine(); });
+    $('n3-all').addEventListener('click', () => { stopPlay(); state.ninePhase = 10; renderNineUI(); });
+    $('n3-play').addEventListener('click', () => {
+      if (playMode === 'nine') { stopPlay(); return; }
+      stopPlay();
+      state.ninePhase = 0;
+      playMode = 'nine';
+      renderNineUI();
+      const tick = () => {
+        if (playMode !== 'nine') return;
+        stepNine();
+        if (state.ninePhase >= 10) { stopPlay(); return; }
+        stepTimer = setTimeout(tick, reduced.matches ? 1100 : 680);
+      };
+      stepTimer = setTimeout(tick, 350);
+    });
+
+    // Tab 1 controls
+    $('s3-factor').addEventListener('change', e => {
+      stopPlay();
+      state.factor = Number(e.target.value);
+      state.shopPhase = 4;
+      renderShopUI();
+    });
+    function stepShop() {
+      state.shopPhase = state.shopPhase >= 4 ? 0 : state.shopPhase + 1;
+      renderShopUI();
+    }
+    $('s3-step').addEventListener('click', () => { stopPlay(); stepShop(); });
+    $('s3-play').addEventListener('click', () => {
+      if (playMode === 'shop') { stopPlay(); return; }
+      stopPlay();
+      state.shopPhase = 0;
+      playMode = 'shop';
+      renderShopUI();
+      const tick = () => {
+        if (playMode !== 'shop') return;
+        stepShop();
+        if (state.shopPhase >= 4) { stopPlay(); return; }
+        stepTimer = setTimeout(tick, reduced.matches ? 1300 : 850);
+      };
+      stepTimer = setTimeout(tick, 350);
+    });
+
+    // Main 60fps animation & HiDPI render loop
+    let prevW = 0, prevH = 0, prevDpr = 0;
+    function frame(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      if (state.autoOrbit && !dragging) {
+        state.targetYaw += dt * 0.42;
+      }
+      // Smooth damped camera tracking
+      state.yaw += (state.targetYaw - state.yaw) * Math.min(1, dt * 10);
+      state.pitch += (state.targetPitch - state.pitch) * Math.min(1, dt * 10);
+
+      // Continuous Tab 3 animations (framerate-independent float accumulators)
+      if (playMode === 'geo-angle') {
+        const speed = reduced.matches ? 22 : 34;
+        animAngle = Math.min(180, animAngle + dt * speed);
+        const nextAngle = Math.round(animAngle);
+        if (nextAngle !== state.angle) {
+          state.angle = nextAngle;
+          renderGeoUI();
+        }
+        if (animAngle >= 180) { state.angle = 180; renderGeoUI(); stopPlay(); }
+      } else if (playMode === 'geo-cone') {
+        const speed = reduced.matches ? 45 : 78;
+        animPhi = (animPhi + dt * speed) % 360;
+        const nextPhi = Math.round(animPhi) % 360;
+        if (nextPhi !== state.phi) {
+          state.phi = nextPhi;
+          renderGeoUI();
+        }
+      }
+
+      const rect = wrap.getBoundingClientRect();
+      const W = Math.max(240, Math.round(rect.width));
+      const H = Math.max(240, Math.round(rect.height));
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (W !== prevW || H !== prevH || dpr !== prevDpr) {
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+        prevW = W; prevH = H; prevDpr = dpr;
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+
+      if (state.tab === 'geo') drawGeoScene(W, H);
+      else if (state.tab === 'nine') drawNineScene(W, H);
+      else drawShopScene(W, H);
+
+      rafId = requestAnimationFrame(frame);
+    }
+
+    // Boot
+    selectTab(initialTab);
+    applyCamPreset('iso', true);
+    renderShopUI();
+    renderNineUI();
+    renderGeoUI();
+    rafId = requestAnimationFrame(frame);
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && playMode) stopPlay();
+    });
+  })();
+  </script>
+</body>
+</html>
