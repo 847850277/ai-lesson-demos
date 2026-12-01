@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AI 原理小课 · 互动动画演示</title>
-  <meta name="description" content="《AI 原理小课》第五期配套互动动画：动手滑一滑 3×3 卷积小窗口，看懂 9 个数怎样找到边缘与怎样通过误差学会规则。">
+  <meta name="description" content="《AI 原理小课》系列配套互动动画合集：动手滑一滑 3×3 卷积窗口、拆解点积计分与几何意义、体验 9 个权重怎样随误差学会规则。">
   <style>
     :root {
       --bg: #06152a;
@@ -54,7 +54,7 @@
       margin: 0 0 32px;
       color: var(--muted);
       font-size: 16px;
-      max-width: 680px;
+      max-width: 700px;
     }
     .section-title {
       font-size: 14px;
@@ -63,6 +63,9 @@
       text-transform: uppercase;
       color: var(--gold);
       margin: 0 0 14px;
+    }
+    .section-title.spaced {
+      margin-top: 32px;
     }
     .grid {
       display: grid;
@@ -86,6 +89,9 @@
       border-color: var(--accent);
     }
     .card.primary { border-color: rgba(113, 225, 206, 0.55); }
+    .card.preview { border-color: rgba(121, 173, 255, 0.45); }
+    .card.preview:hover { border-color: var(--blue); }
+    .card.extra:hover { border-color: var(--gold); }
     .tag {
       display: inline-flex;
       align-items: center;
@@ -97,6 +103,7 @@
       margin-bottom: 14px;
     }
     .tag.main { background: rgba(113, 225, 206, 0.14); color: var(--accent); }
+    .tag.preview { background: rgba(121, 173, 255, 0.15); color: var(--blue); }
     .tag.extra { background: rgba(255, 207, 120, 0.14); color: var(--gold); }
     .card h2 {
       margin: 0 0 10px;
@@ -131,6 +138,11 @@
       background: var(--accent);
       color: #06152a;
     }
+    .card.preview .cta {
+      background: transparent;
+      color: var(--blue);
+      border: 1.5px solid var(--blue);
+    }
     .card.extra .cta {
       background: transparent;
       color: var(--gold);
@@ -161,15 +173,15 @@
 <body>
   <main class="wrap">
     <div class="pill">AI 原理小课 · 配套互动动画</div>
-    <h1>动手滑一滑，看懂 <span>3×3 小窗口</span></h1>
+    <h1>动手点一点，看懂 <span>AI 背后的原理</span></h1>
     <p class="lead">
-      配合《AI 原理小课》第五期《9 个数，怎样一步步把边缘算出来？》使用。手机和电脑均可直接打开，无需安装，建议按顺序体验下面两个交互演示。
+      《AI 原理小课》系列配套交互式演示，随课程进度持续更新。手机和电脑均可直接打开，无需安装，建议对照视频边看边试。
     </p>
 
-    <div class="section-title">第五期配套学习顺序</div>
+    <div class="section-title">已上线正片配套</div>
     <section class="grid">
       <a class="card primary" href="./digit-window.html">
-        <span class="tag main">01 · 正片配套练习（推荐先看）</span>
+        <span class="tag main">第 05 期 · 正片配套（推荐先看）</span>
         <h2>小窗口，怎样找到笔画？</h2>
         <p>
           把 28×28 黑白数字图里的 3×3 小窗口放大，一格一格看清“取出九格 → 对应相乘 → 全部相加 → 写下结果 → 窗口移动”的完整过程。
@@ -179,9 +191,24 @@
         </div>
         <span class="cta">打开互动动画 →</span>
       </a>
+    </section>
+
+    <div class="section-title spaced">后续期数 · 提前体验与选学拓展</div>
+    <section class="grid">
+      <a class="card preview" href="./dot-product.html">
+        <span class="tag preview">第 07 期 · 原理预习</span>
+        <h2>点积：一对一相乘，再合起来</h2>
+        <p>
+          承接第 05 期小窗口乘加：从买东西算总价出发，过渡到九格像素按模板产生加权响应，再用二维箭头拆开看清“长度”与“夹角 cos θ”对结果的影响。
+        </p>
+        <div class="steps">
+          <strong>动手任务：</strong>依次切换 <strong>① 买东西 → ② 九格像素 → ③ 数学箭头</strong>，试试把数量翻倍，或点击九格切换竖边／横边／平均模板。
+        </div>
+        <span class="cta">打开原理预习 →</span>
+      </a>
 
       <a class="card extra" href="./learning-nine-weights.html">
-        <span class="tag extra">02 · 选学拓展（规则数字从哪来）</span>
+        <span class="tag extra">第 20 期 · 进阶拓展</span>
         <h2>这 9 个数，怎样学会？</h2>
         <p>
           从随机小数起步，体验“算分 → 对答案 → 调数字 → 再算”的权重调整过程，连续练习 60 次观察误差怎样一步步变小。
@@ -194,7 +221,7 @@
     </section>
 
     <div class="note">
-      <strong>使用小提示：</strong>页面纯静态运行，不收集任何数据；手机端建议竖屏直接滑动，横屏观看网格视野更宽。
+      <strong>使用小提示：</strong>页面纯静态运行，不收集任何数据；手机端建议竖屏直接滑动，横屏观看网格与图形视野更宽。
     </div>
 
     <footer>AI 原理小课 · 交互式原理演示站点</footer>
