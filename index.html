@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AI 原理小课 · 互动动画演示</title>
-  <meta name="description" content="《AI 原理小课》系列配套互动动画合集：动手滑一滑 3×3 卷积窗口、切换 2D/3D 拆解点积与零分墙、体验 9 个权重怎样随误差学会规则。">
+  <meta name="description" content="《AI 原理小课》系列配套互动动画合集，全系支持 2D 平面版与 3D 立体版自由切换：3×3 卷积窗口、点积零分墙、9 个权重梯度下降生长。">
   <style>
     :root {
       --bg: #06152a;
@@ -54,7 +54,7 @@
       margin: 0 0 32px;
       color: var(--muted);
       font-size: 16px;
-      max-width: 700px;
+      max-width: 720px;
     }
     .section-title {
       font-size: 14px;
@@ -79,7 +79,6 @@
       border: 1.5px solid var(--border);
       border-radius: 18px;
       padding: 24px;
-      text-decoration: none;
       color: inherit;
       transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
     }
@@ -91,6 +90,7 @@
     .card.primary { border-color: rgba(113, 225, 206, 0.55); }
     .card.preview { border-color: rgba(121, 173, 255, 0.45); }
     .card.preview:hover { border-color: var(--blue); }
+    .card.extra { border-color: rgba(255, 207, 120, 0.35); }
     .card.extra:hover { border-color: var(--gold); }
     .tag-row {
       display: flex;
@@ -107,12 +107,10 @@
       font-weight: 700;
       padding: 3px 10px;
       border-radius: 8px;
-      margin-bottom: 14px;
     }
-    .tag-row .tag { margin-bottom: 0; }
     .tag.main { background: rgba(113, 225, 206, 0.14); color: var(--accent); }
     .tag.preview { background: rgba(121, 173, 255, 0.15); color: var(--blue); }
-    .tag.badge3d { background: rgba(113, 225, 206, 0.14); color: var(--accent); }
+    .tag.badge3d { background: rgba(113, 225, 206, 0.12); color: var(--accent); border: 1px solid rgba(113, 225, 206, 0.32); }
     .tag.extra { background: rgba(255, 207, 120, 0.14); color: var(--gold); }
     .card h2 {
       margin: 0 0 10px;
@@ -134,42 +132,31 @@
       color: #d6e4f7;
     }
     .steps strong { color: var(--gold); }
+    .cta-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
     .cta {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
       width: 100%;
-      padding: 12px 16px;
+      padding: 12px 14px;
       border-radius: 12px;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 700;
       text-decoration: none;
-      background: var(--accent);
-      color: #06152a;
-      transition: opacity 0.14s ease, transform 0.14s ease;
+      transition: opacity 0.14s ease;
     }
     .cta:hover { opacity: 0.9; }
-    .cta-pair {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-    .cta.blue-outline {
-      background: transparent;
-      color: var(--blue);
-      border: 1.5px solid var(--blue);
-    }
-    .cta.blue-solid {
-      background: var(--blue);
-      color: #06152a;
-      border: 1.5px solid var(--blue);
-    }
-    .card.extra .cta {
-      background: transparent;
-      color: var(--gold);
-      border: 1.5px solid var(--gold);
-    }
+    .cta.accent-outline { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); }
+    .cta.accent-solid { background: var(--accent); color: #06152a; border: 1.5px solid var(--accent); }
+    .cta.blue-outline { background: transparent; color: var(--blue); border: 1.5px solid var(--blue); }
+    .cta.blue-solid { background: var(--blue); color: #06152a; border: 1.5px solid var(--blue); }
+    .cta.gold-outline { background: transparent; color: var(--gold); border: 1.5px solid var(--gold); }
+    .cta.gold-solid { background: var(--gold); color: #06152a; border: 1.5px solid var(--gold); }
     .note {
       margin-top: 28px;
       padding: 16px 18px;
@@ -195,25 +182,31 @@
 </head>
 <body>
   <main class="wrap">
-    <div class="pill">AI 原理小课 · 配套互动动画</div>
+    <div class="pill">AI 原理小课 · 全系 2D / 3D 配套互动动画</div>
     <h1>动手点一点，看懂 <span>AI 背后的原理</span></h1>
     <p class="lead">
-      《AI 原理小课》系列配套交互式演示，随课程进度持续更新。手机和电脑均可直接打开，无需安装，建议对照视频边看边试。
+      《AI 原理小课》系列配套交互式演示，全部支持 <strong>2D 平面版</strong> 与可 360° 拖动旋转的 <strong>3D 立体版</strong>。手机和电脑均可直接打开，无需安装，页内右上角随时切换版本。
     </p>
 
     <div class="section-title">已上线正片配套</div>
     <section class="grid">
-      <a class="card primary" href="./digit-window.html">
-        <span class="tag main">第 05 期 · 正片配套（推荐先看）</span>
+      <div class="card primary">
+        <div class="tag-row">
+          <span class="tag main">第 05 期 · 正片配套（推荐先看）</span>
+          <span class="tag badge3d">2D / 3D 双版本</span>
+        </div>
         <h2>小窗口，怎样找到笔画？</h2>
         <p>
-          把 28×28 黑白数字图里的 3×3 小窗口放大，一格一格看清“取出九格 → 对应相乘 → 全部相加 → 写下结果 → 窗口移动”的完整过程。
+          把 28×28 黑白数字图里的 3×3 小窗口放大，一格一格看清“取出九格 → 对应相乘 → 全部相加 → 写下结果 → 窗口移动”的完整过程；3D 版还可旋转看正边缘山脊（向上）与负边缘峡谷（向下）。
         </p>
         <div class="steps">
-          <strong>动手任务：</strong>切到数字 <strong>4</strong>（与第五期正片同款），先慢算一格，再扫描整图，最后切换竖边／横边模板对比结果变化。
+          <strong>动手任务：</strong>体验数字 <strong>4</strong>（第五期正片同款），先慢算一格再扫描整张图，切换竖边／横边模板对比立体地形变化。
         </div>
-        <span class="cta">打开互动动画 →</span>
-      </a>
+        <div class="cta-pair">
+          <a class="cta accent-outline" href="./digit-window.html">2D 平面版 →</a>
+          <a class="cta accent-solid" href="./digit-window-3d.html">3D 立体版 →</a>
+        </div>
+      </div>
     </section>
 
     <div class="section-title spaced">后续期数 · 提前体验与选学拓展</div>
@@ -221,14 +214,14 @@
       <div class="card preview">
         <div class="tag-row">
           <span class="tag preview">第 07 期 · 原理预习</span>
-          <span class="tag badge3d">支持 2D / 3D 双版本</span>
+          <span class="tag badge3d">2D / 3D 双版本</span>
         </div>
         <h2>点积：一对一相乘，再合起来</h2>
         <p>
-          从买东西算总价出发，过渡到九格像素按模板产生加权响应，再用箭头与“影子（投影）”拆解方向和长度对点积的影响——可选简洁 2D 平面版，或可 360° 拖动旋转的 3D 立体版。
+          从买东西算总价出发，过渡到九格像素按模板产生加权响应，再用箭头与“影子（投影）”拆解方向和长度对点积的影响；3D 版新增「零分墙」与绕轴旋转圆锥。
         </p>
         <div class="steps">
-          <strong>版本怎么选：</strong><strong>2D 平面版</strong>适合一步步对照算式；<strong>3D 立体版</strong>带「零分墙」与绕轴旋转圆锥，拖动视角能直观看到正负权重凹凸与立体影子。
+          <strong>版本怎么选：</strong><strong>2D 版</strong>适合对照算式；<strong>3D 版</strong>可拖动旋转看清“绕 a 旋转不改影子，所有垂直方向乘 0 全不算分”。
         </div>
         <div class="cta-pair">
           <a class="cta blue-outline" href="./dot-product.html">2D 平面版 →</a>
@@ -236,21 +229,27 @@
         </div>
       </div>
 
-      <a class="card extra" href="./learning-nine-weights.html">
-        <span class="tag extra">第 20 期 · 进阶拓展</span>
+      <div class="card extra">
+        <div class="tag-row">
+          <span class="tag extra">第 20 期 · 进阶拓展</span>
+          <span class="tag badge3d">2D / 3D 双版本</span>
+        </div>
         <h2>这 9 个数，怎样学会？</h2>
         <p>
-          从随机小数起步，体验“算分 → 对答案 → 调数字 → 再算”的权重调整过程，连续练习 60 次观察误差怎样一步步变小。
+          从随机小数起步，体验“算分 → 对答案 → 调数字 → 再算”的权重调整过程；3D 版把 9 个权重做成在玻璃零平面上下生长的立体柱阵，连练 60 次直观看到误差曲线收敛。
         </p>
         <div class="steps">
-          <strong>边界说明：</strong>这是用 6 种小图案和人工给定目标分做的机制入门演示，有真实数值更新，但不是完整的手写数字识别模型。
+          <strong>边界说明：</strong>用 6 种小图案和人工给定目标分做的机制入门演示，有真实梯度下降数值更新，但不是完整的手写数字识别模型。
         </div>
-        <span class="cta">打开选学动画 →</span>
-      </a>
+        <div class="cta-pair">
+          <a class="cta gold-outline" href="./learning-nine-weights.html">2D 平面版 →</a>
+          <a class="cta gold-solid" href="./learning-nine-weights-3d.html">3D 立体版 →</a>
+        </div>
+      </div>
     </section>
 
     <div class="note">
-      <strong>使用小提示：</strong>页面纯静态零依赖运行，不收集任何数据；3D 版按住画布拖动即可 360° 旋转，且页面右上角随时可在 2D / 3D 版本间一键切换。
+      <strong>使用小提示：</strong>全部页面均为纯静态零依赖实现，不收集任何数据；所有 3D 版按住画布拖动即可 360° 旋转，且每个页面右上角都支持在 2D / 3D 版本间一键互切。
     </div>
 
     <footer>AI 原理小课 · 交互式原理演示站点</footer>

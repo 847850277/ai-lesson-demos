@@ -1,0 +1,1002 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>这 9 个数，怎样学会？（3D 立体版） · AI 原理小课</title>
+  <style>
+    :root {
+      --bg: #06152a;
+      --surface: #0f2038;
+      --surface-2: #162b49;
+      --border: #254063;
+      --ink: #f1f5ff;
+      --muted: #9eb4cf;
+      --accent: #71e1ce;
+      --blue: #58a6ff;
+      --orange: #ff9d4d;
+      --green: #3ddc84;
+      --red: #ff6b6b;
+      --gold: #ffcf78;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    .app {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 18px 16px 40px;
+      display: grid;
+      gap: 14px;
+    }
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .hero h1 {
+      margin: 0;
+      font-size: clamp(20px, 3.6vw, 28px);
+      line-height: 1.25;
+      font-weight: 800;
+    }
+    .hero h1 span { color: var(--gold); }
+    .badge-3d {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--gold);
+      background: rgba(255, 207, 120, 0.12);
+      border: 1px solid rgba(255, 207, 120, 0.45);
+    }
+    .bridge {
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 14px;
+      color: #d6e4f7;
+    }
+    .bridge strong { color: var(--ink); }
+    .stage-card {
+      position: relative;
+      border-radius: 16px;
+      background: radial-gradient(circle at 50% 30%, #102746 0%, #071426 78%);
+      border: 1.5px solid var(--border);
+      overflow: hidden;
+    }
+    .stage-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      background: rgba(6, 21, 42, 0.68);
+      border-bottom: 1px solid rgba(37, 64, 99, 0.7);
+      font-size: 13px;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      align-items: center;
+      color: #d6e4f7;
+    }
+    .swatch {
+      display: inline-block;
+      width: 14px;
+      height: 5px;
+      border-radius: 99px;
+      vertical-align: middle;
+      margin-right: 5px;
+    }
+    .cam-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .mini-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(17, 34, 58, 0.9);
+      color: var(--muted);
+      padding: 4px 10px;
+      border-radius: 8px;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mini-btn:hover { border-color: var(--accent); color: var(--ink); }
+    .mini-btn[aria-pressed="true"] {
+      background: rgba(113, 225, 206, 0.18);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 410px;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+    .canvas-wrap:active { cursor: grabbing; }
+    canvas#nw3-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .drag-hint {
+      position: absolute;
+      left: 12px;
+      bottom: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(6, 21, 42, 0.72);
+      border: 1px solid rgba(255, 207, 120, 0.25);
+      color: var(--muted);
+      font-size: 12px;
+      pointer-events: none;
+    }
+    .card {
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: grid;
+      gap: 12px;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .btn {
+      appearance: none;
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+      color: var(--ink);
+      padding: 8px 13px;
+      border-radius: 10px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #06152a;
+      font-weight: 700;
+    }
+    .btn.gold {
+      background: rgba(255, 207, 120, 0.16);
+      border-color: rgba(255, 207, 120, 0.6);
+      color: var(--gold);
+      font-weight: 700;
+    }
+    .btn[aria-pressed="true"]:not(.primary) {
+      border-color: var(--gold);
+      background: rgba(255, 207, 120, 0.25);
+      color: var(--gold);
+    }
+    .stages {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 12px;
+    }
+    .stage-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(6, 21, 42, 0.6);
+      color: var(--muted);
+    }
+    .stage-chip[aria-current="step"] {
+      border-color: var(--gold);
+      background: rgba(255, 207, 120, 0.16);
+      color: var(--gold);
+      font-weight: 700;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+    .kpi {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(6, 21, 42, 0.65);
+      border: 1px solid rgba(37, 64, 99, 0.7);
+      display: grid;
+      gap: 4px;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); }
+    .kpi-val { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink); }
+    .kpi-val.gold { color: var(--gold); }
+    .kpi-val.accent { color: var(--accent); }
+    .weights-layout {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+    .w-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .w-cell {
+      padding: 6px 4px;
+      border-radius: 9px;
+      border: 1px solid rgba(37, 64, 99, 0.7);
+      background: #0b192e;
+      display: grid;
+      justify-items: center;
+      gap: 1px;
+      font-variant-numeric: tabular-nums;
+    }
+    .w-cell.pos { background: rgba(88, 166, 255, 0.16); border-color: rgba(88, 166, 255, 0.45); }
+    .w-cell.neg { background: rgba(255, 157, 77, 0.16); border-color: rgba(255, 157, 77, 0.45); }
+    .w-cell.active { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(255, 207, 120, 0.4); }
+    .w-old { font-size: 11px; color: var(--muted); min-height: 15px; }
+    .w-num { font-size: 15px; font-weight: 800; }
+    .w-delta { font-size: 11px; color: var(--accent); min-height: 15px; }
+    .progress-box {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(6, 21, 42, 0.65);
+      border: 1px solid rgba(37, 64, 99, 0.7);
+      display: grid;
+      gap: 8px;
+    }
+    .bar-track {
+      height: 10px;
+      border-radius: 999px;
+      background: #0d2038;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--blue));
+      transition: width 0.14s linear;
+    }
+    .spark {
+      width: 100%;
+      height: 64px;
+      display: block;
+    }
+    .status-line {
+      font-size: 14px;
+      color: #e6effc;
+      min-height: 1.6em;
+    }
+    details {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(6, 21, 42, 0.65);
+      border: 1px solid rgba(37, 64, 99, 0.7);
+      font-size: 13px;
+    }
+    summary { cursor: pointer; font-weight: 700; color: var(--accent); }
+    .eq-list { margin-top: 8px; display: grid; gap: 5px; font-variant-numeric: tabular-nums; color: #d6e4f7; }
+    .sub-muted { font-size: 12px; color: var(--muted); }
+    @media (max-width: 720px) {
+      .app { padding: 12px 10px 30px; }
+      .canvas-wrap { height: 340px; }
+      .weights-layout { grid-template-columns: 1fr; }
+    }
+
+    .lesson-topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 16px; background: #101d30; border-bottom: 1px solid #22344d;
+      position: sticky; top: 0; z-index: 30;
+    }
+    .lesson-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .lesson-back {
+      display: inline-flex; align-items: center; gap: 6px;
+      text-decoration: none; font-size: 14px; font-weight: 600;
+      color: #71e1ce; padding: 6px 12px; border-radius: 999px; white-space: nowrap;
+      border: 1px solid #2b4865; background: #17263c;
+    }
+    .lesson-back:hover { opacity: 0.88; }
+    .lesson-badge { font-size: 13px; color: #a9bad0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ver-switch {
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px;
+      border-radius: 999px; border: 1px solid #2b4865; background: #091628;
+    }
+    .ver-pill {
+      text-decoration: none; font-size: 13px; font-weight: 700;
+      padding: 5px 12px; border-radius: 999px; white-space: nowrap;
+      color: #a9bad0; transition: all 0.14s ease;
+    }
+    .ver-pill:hover { color: #f1f5ff; }
+    .ver-pill.active { background: #71e1ce; color: #06152a; }
+    @media (max-width: 680px) {
+      .lesson-topbar { padding: 8px 10px; }
+      .lesson-badge { display: none; }
+      .ver-pill { font-size: 12px; padding: 4px 10px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="lesson-topbar">
+    <div class="lesson-left">
+      <a class="lesson-back" href="./">← 返回互动列表</a>
+      <span class="lesson-badge">第 20 期配套 / 选学拓展 · 3D 权重柱生长</span>
+    </div>
+    <nav class="ver-switch" aria-label="切换 2D 或 3D 版本">
+      <a class="ver-pill" href="./learning-nine-weights.html">2D 平面版</a>
+      <span class="ver-pill active" aria-current="page">3D 立体版</span>
+    </nav>
+  </header>
+  <div id="nw3-app" class="app">
+    <header class="hero">
+      <h1>这 9 个数，怎样<span>自己学会</span>？</h1>
+      <span class="badge-3d">3D 权重生长版 · 梯度下降直觉</span>
+    </header>
+
+    <div class="bridge">
+      <strong>3D 怎么看？</strong>中间玻璃板上是正在学习的 <strong>9 根 3D 权重柱</strong>（正数向上长成蓝柱，负数向下长成橙柱，0 贴平玻璃面）。点「<strong>连练 60 次</strong>」看它们如何从杂乱随机小柱，一步步自动长成「左负、中零、右正」的边缘模板，同时右侧误差柱越缩越短！
+    </div>
+
+    <section class="stage-card">
+      <div class="stage-toolbar">
+        <div class="legend">
+          <span><span class="swatch" style="background:#71e1ce"></span>练习图亮格 (1)</span>
+          <span><span class="swatch" style="background:#58a6ff"></span>正权重（向上长）</span>
+          <span><span class="swatch" style="background:#ff9d4d"></span>负权重（向下长）</span>
+          <span><span class="swatch" style="background:#ffcf78"></span>练习答案 (目标分)</span>
+        </div>
+        <div class="cam-btns">
+          <button id="nw3-cam-iso" class="mini-btn" type="button" aria-pressed="true">斜视 3D</button>
+          <button id="nw3-cam-side" class="mini-btn" type="button" aria-pressed="false">侧视看高低</button>
+          <button id="nw3-cam-top" class="mini-btn" type="button" aria-pressed="false">俯视</button>
+          <button id="nw3-cam-orbit" class="mini-btn" type="button" aria-pressed="false">自动环绕</button>
+        </div>
+      </div>
+      <div id="nw3-canvas-wrap" class="canvas-wrap">
+        <canvas id="nw3-canvas" role="img" aria-label="9个权重在3D玻璃零平面上下生长的训练动画"></canvas>
+        <div class="drag-hint">按住拖动可 360° 旋转 · 侧视最能看清左负右正的高低生长</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="btn-row">
+        <button id="nw3-play" class="btn primary" type="button" aria-pressed="false">播放慢动作</button>
+        <button id="nw3-step" class="btn" type="button">下一步</button>
+        <button id="nw3-practice" class="btn gold" type="button" aria-pressed="false">连练 60 次（看 3D 生长）</button>
+        <button id="nw3-reset" class="btn" type="button">重置回起步</button>
+      </div>
+
+      <div class="stages">
+        <span class="stage-chip" data-phase="0">① 人写模板</span>
+        <span class="stage-chip" data-phase="1">② 随机起步</span>
+        <span class="stage-chip" data-phase="2">③ 算得分</span>
+        <span class="stage-chip" data-phase="3">④ 比答案</span>
+        <span class="stage-chip" data-phase="4">⑤ 改数字</span>
+        <span class="stage-chip" data-phase="5">⑥ 再算一次</span>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <span class="kpi-label">当前练习题</span>
+          <span id="nw3-example" class="kpi-val" style="font-size:15px">练习图 1/6：右边竖线</span>
+        </div>
+        <div class="kpi">
+          <span id="nw3-score-label" class="kpi-label">算出的分</span>
+          <span id="nw3-score" class="kpi-val accent">3.00</span>
+        </div>
+        <div class="kpi">
+          <span class="kpi-label">练习答案（目标）</span>
+          <span id="nw3-target" class="kpi-val gold">3.00</span>
+        </div>
+        <div class="kpi">
+          <span class="kpi-label">相差多少（误差）</span>
+          <span id="nw3-error" class="kpi-val">0.00</span>
+        </div>
+      </div>
+
+      <div id="nw3-detail" class="status-line" aria-live="polite"></div>
+
+      <div class="weights-layout">
+        <div style="display:grid;gap:8px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong id="nw3-w-title" style="font-size:14px">人为设计的竖边模板</strong>
+            <span id="nw3-round" class="sub-muted">已练习 0 次</span>
+          </div>
+          <div id="nw3-weights" class="w-grid"></div>
+        </div>
+
+        <div class="progress-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px">
+            <strong id="nw3-prog-title">学习进度</strong>
+            <span id="nw3-avg" class="sub-muted">6 题平均相差：等待开始</span>
+          </div>
+          <div class="bar-track"><div id="nw3-prog-fill" class="bar-fill"></div></div>
+          <svg id="nw3-spark" class="spark" viewBox="0 0 260 64" role="img" aria-label="平均误差下降曲线"></svg>
+          <div class="sub-muted">6 种小图案 · 目标分由我们给定 · 教学打分练习（与 2D 版完全相同的梯度下降公式，不是完整数字识别模型）</div>
+        </div>
+      </div>
+
+      <details id="nw3-math">
+        <summary>展开这一步的算式</summary>
+        <div id="nw3-calc" class="eq-list"></div>
+      </details>
+    </section>
+  </div>
+
+  <script>
+  (() => {
+    const root = document.getElementById('nw3-app');
+    const $ = id => root.querySelector('#' + id);
+    const canvas = $('nw3-canvas');
+    const ctx = canvas.getContext('2d');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    // Exact same weights, examples, and learning rate as 2D learning-nine-weights.html
+    const manual = [-1, 0, 1, -1, 0, 1, -1, 0, 1];
+    const initial = [0.1, -0.2, 0.1, -0.1, 0.1, -0.2, 0.2, -0.1, 0.1];
+    const examples = [
+      { name: '右边竖线', x: [0, 0, 1, 0, 0, 1, 0, 0, 1], target: 3 },
+      { name: '左边竖线', x: [1, 0, 0, 1, 0, 0, 1, 0, 0], target: -3 },
+      { name: '上方横线', x: [1, 1, 1, 0, 0, 0, 0, 0, 0], target: 0 },
+      { name: '中间横线', x: [0, 0, 0, 1, 1, 1, 0, 0, 0], target: 0 },
+      { name: '下方横线', x: [0, 0, 0, 0, 0, 0, 1, 1, 1], target: 0 },
+      { name: '全部涂满', x: [1, 1, 1, 1, 1, 1, 1, 1, 1], target: 0 },
+    ];
+    const rate = 0.1;
+
+    function dot(w, x) { return w.reduce((s, v, i) => s + v * x[i], 0); }
+    function averageError(w) { return examples.reduce((s, e) => s + Math.abs(e.target - dot(w, e.x)), 0) / examples.length; }
+    const initialAverage = averageError(initial);
+    function n(v) { const r = Math.abs(v) < 0.005 ? 0 : v; return r.toFixed(2).replace('-', '−'); }
+    function changeText(v) {
+      return Math.abs(v) < 1e-12 ? '不变' : Math.abs(v) < 0.005 ? (v > 0 ? '微增' : '微减') : (v > 0 ? '+' : '−') + Math.abs(v).toFixed(2);
+    }
+    function signTerm(v) { return v < 0 ? '(' + n(v) + ')' : n(v); }
+
+    const state = {
+      weights: initial.slice(),
+      displayWeights: manual.slice(), // smoothly animated 3D pillar heights
+      displayScore: 3,
+      displayTarget: 3,
+      exampleIndex: 0,
+      phase: 0,
+      focus: 0,
+      updates: 0,
+      round: null,
+      mode: null,
+      practiceStart: 0,
+      practiceEnd: 60,
+      practicePaused: false,
+      errorHistory: [initialAverage],
+      // Camera
+      yaw: 0.42,
+      pitch: 0.44,
+      targetYaw: 0.42,
+      targetPitch: 0.44,
+      dist: 15.8,
+      autoOrbit: false,
+    };
+
+    let timer = null;
+    let lastTime = performance.now();
+
+    function makeRound() {
+      const e = examples[state.exampleIndex];
+      const before = state.weights.slice();
+      const score = dot(before, e.x);
+      const gap = e.target - score;
+      const deltas = e.x.map(xi => rate * gap * xi);
+      const after = before.map((w, i) => w + deltas[i]);
+      return { before, after, deltas, score, gap, afterScore: dot(after, e.x) };
+    }
+    state.round = makeRound();
+
+    // Build 3x3 numeric weight cards
+    const weightCards = [];
+    for (let i = 0; i < 9; i++) {
+      const cell = document.createElement('div'); cell.className = 'w-cell';
+      const old = document.createElement('span'); old.className = 'w-old';
+      const num = document.createElement('span'); num.className = 'w-num';
+      const delta = document.createElement('span'); delta.className = 'w-delta';
+      cell.append(old, num, delta);
+      $('nw3-weights').appendChild(cell);
+      weightCards.push({ cell, old, num, delta });
+    }
+
+    function stop() {
+      clearTimeout(timer);
+      timer = null;
+      state.mode = null;
+    }
+
+    function currentDisplayTargetWeights() {
+      const updating = state.phase === 4, after = state.phase === 5;
+      return Array.from({ length: 9 }, (_, i) => {
+        if (state.phase === 0) return manual[i];
+        const changed = after || (updating && i <= state.focus);
+        return changed ? state.round.after[i] : state.round.before[i];
+      });
+    }
+
+    function renderSparkline() {
+      const svg = $('nw3-spark');
+      const hist = state.errorHistory;
+      const W = 260, H = 64, padL = 8, padR = 8, padT = 8, padB = 14;
+      const maxVal = Math.max(initialAverage, ...hist, 0.2);
+      const pts = hist.map((v, idx) => {
+        const x = hist.length === 1 ? padL : padL + (idx / Math.max(1, hist.length - 1)) * (W - padL - padR);
+        const y = padT + (1 - v / maxVal) * (H - padT - padB);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      });
+      const lastPt = pts[pts.length - 1].split(',');
+      svg.innerHTML =
+        `<line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="#254063" stroke-width="1"/>` +
+        `<polyline fill="none" stroke="#71e1ce" stroke-width="2.2" stroke-linejoin="round" points="${pts.join(' ')}"/>` +
+        `<circle cx="${lastPt[0]}" cy="${lastPt[1]}" r="3.5" fill="#ffcf78"/>` +
+        `<text x="${padL}" y="${H - 2}" fill="#9eb4cf" font-size="10">0 次 (${n(initialAverage)})</text>` +
+        `<text x="${W - padR}" y="${H - 2}" text-anchor="end" fill="#71e1ce" font-size="10">当前 ${state.updates} 次 (${n(hist[hist.length - 1])})</text>`;
+    }
+
+    function showMath() {
+      const box = $('nw3-calc');
+      box.replaceChildren();
+      const e = examples[state.exampleIndex];
+      const addRow = (text) => { const d = document.createElement('div'); d.textContent = text; box.appendChild(d); };
+      if (state.phase === 0) { addRow('手写模板：右边 3 个 1 − 左边 3 个 0 ＝ 3.00'); return; }
+      if (state.phase === 1) { addRow('起步：每格先放一个随机小数（统一初始值），再靠练习逐步调整。'); return; }
+      if (state.phase === 2) {
+        addRow('相乘再相加：' + state.round.before.map((w, i) => (i ? ' ＋ ' : '') + e.x[i] + '×' + signTerm(w)).join(''));
+        addRow('得分 ＝ ' + n(state.round.score));
+        return;
+      }
+      if (state.phase === 3) {
+        addRow(`差距 ＝ ${n(e.target)} − ${signTerm(state.round.score)} ＝ ${n(state.round.gap)}`);
+        addRow('调整方向：' + (state.round.gap > 0 ? '得分偏低，像素为 1 的格子向上加一点' : state.round.gap < 0 ? '得分偏高，像素为 1 的格子向下减一点' : '刚好相等，不用改'));
+        return;
+      }
+      if (state.phase === 4) {
+        const f = state.focus;
+        addRow(`第 ${Math.floor(f / 3) + 1} 行、第 ${f % 3 + 1} 列：像素值 ${e.x[f]}`);
+        addRow('改动量 ＝ 0.10 × ' + signTerm(state.round.gap) + ' × ' + e.x[f] + ' ＝ ' + n(state.round.deltas[f]));
+        addRow('新权重 ＝ ' + n(state.round.before[f]) + ' ＋ ' + signTerm(state.round.deltas[f]) + ' ＝ ' + n(state.round.after[f]));
+        return;
+      }
+      addRow(`同一张图再算：${n(state.round.score)} → ${n(state.round.afterScore)}`);
+      addRow(`离答案的距离：${n(Math.abs(state.round.gap))} → ${n(Math.abs(e.target - state.round.afterScore))}`);
+    }
+
+    function renderUI(customDetail = '') {
+      const e = examples[state.exampleIndex], updating = state.phase === 4, after = state.phase === 5;
+      root.querySelectorAll('[data-phase]').forEach(el => {
+        if (Number(el.dataset.phase) === state.phase) el.setAttribute('aria-current', 'step');
+        else el.removeAttribute('aria-current');
+      });
+      $('nw3-example').textContent = `练习图 ${state.exampleIndex + 1}/6：${e.name}`;
+      $('nw3-round').textContent = `已练习 ${state.updates} 次`;
+      $('nw3-w-title').textContent = state.phase === 0 ? '人为设计的竖边模板' : state.phase === 1 ? '随机小数起步' : after ? '这轮调整后的 9 个权重' : '正在学习的 9 个权重';
+
+      const curW = currentDisplayTargetWeights();
+      for (let i = 0; i < 9; i++) {
+        const card = weightCards[i], changed = after || (updating && i <= state.focus), val = curW[i];
+        card.cell.className = 'w-cell' + (val > 0.005 ? ' pos' : val < -0.005 ? ' neg' : '') + (updating && i === state.focus ? ' active' : '');
+        card.old.textContent = changed ? n(state.round.before[i]) + ' →' : '';
+        card.num.textContent = state.phase === 0 ? String(val).replace('-', '−') : n(val);
+        card.delta.textContent = changed ? changeText(state.round.deltas[i]) : (updating ? '待看' : '');
+      }
+
+      $('nw3-score-label').textContent = after ? '调整前 → 调整后' : updating ? '调整前的分' : '算出的分';
+      $('nw3-score').textContent = state.phase === 0 ? '3.00' : state.phase === 1 ? '待计算' : after ? n(state.round.score) + ' → ' + n(state.round.afterScore) : n(state.round.score);
+      $('nw3-target').textContent = n(e.target);
+      $('nw3-error').textContent = state.phase === 0 ? '0.00' : state.phase < 3 ? '待比较' : after ? n(Math.abs(state.round.gap)) + ' → ' + n(Math.abs(e.target - state.round.afterScore)) : n(Math.abs(state.round.gap));
+
+      let detail;
+      if (customDetail) detail = customDetail;
+      else if (state.mode === 'practice') detail = '轮流用 6 种图案连续训练：看中间 9 根 3D 柱如何自动长出「左负、中零、右正」的立体形状！';
+      else if (state.phase === 0) detail = '这是人为写好的竖边模板：左列向下凹 (−1)，中列贴平 (0)，右列向上凸 (+1)。点「下一步」看随机小数如何自己学出来。';
+      else if (state.phase === 1) detail = '随机小数起步：9 根 3D 柱都缩成杂乱的小短桩，接下来靠练习一点点往上拉或往下压。';
+      else if (state.phase === 2) detail = `9 次乘法加起来是 ${n(state.round.score)}（看右侧「算出的分」柱子）。`;
+      else if (state.phase === 3) detail = `目标是 ${n(e.target)}，还差 ${n(Math.abs(state.round.gap))}。接下来只调整当前练习图里亮着（像素=1）的柱子！`;
+      else if (state.phase === 4) {
+        const f = state.focus;
+        detail = e.x[f] === 0
+          ? `看第 ${Math.floor(f / 3) + 1} 行第 ${f % 3 + 1} 格：像素是 0，没参与计分，这根 3D 柱原地不动。`
+          : `看第 ${Math.floor(f / 3) + 1} 行第 ${f % 3 + 1} 格：像素是 1，这根 3D 柱${state.round.deltas[f] >= 0 ? '向上拉高' : '向下压低'} ${n(Math.abs(state.round.deltas[f]))}。`;
+      } else {
+        detail = `同一张图再算一次，误差从 ${n(Math.abs(state.round.gap))} 缩到 ${n(Math.abs(e.target - state.round.afterScore))}！点「连练 60 次」看完整 3D 生长过程。`;
+      }
+      $('nw3-detail').textContent = detail;
+      $('nw3-play').textContent = state.mode === 'slow' ? '暂停慢动作' : (state.phase === 5 ? '慢看下一题' : '播放慢动作');
+      $('nw3-play').setAttribute('aria-pressed', String(state.mode === 'slow'));
+      $('nw3-practice').textContent = state.mode === 'practice' ? '暂停练习' : (state.practicePaused ? '继续练习' : '连练 60 次（看 3D 生长）');
+      $('nw3-practice').setAttribute('aria-pressed', String(state.mode === 'practice'));
+      $('nw3-step').textContent = state.phase === 5 ? '下一题' : '下一步';
+
+      const practiced = Math.max(0, Math.min(60, state.updates - state.practiceStart));
+      $('nw3-prog-fill').style.width = (practiced / 60 * 100) + '%';
+      $('nw3-prog-title').textContent = state.phase === 0 ? '学习进度' : `这轮已练 ${practiced} / 60 次`;
+      $('nw3-avg').textContent = state.phase === 0 ? '6 题平均相差：等待开始' : `6 题平均相差：${n(initialAverage)} → ${n(averageError(state.weights))}`;
+      root.dataset.phase = String(state.phase);
+      root.dataset.updates = String(state.updates);
+      root.dataset.average = String(averageError(state.weights));
+      renderSparkline();
+      showMath();
+    }
+
+    function commitRound() {
+      state.weights = state.round.after.slice();
+      state.updates++;
+      state.phase = 5;
+      state.errorHistory.push(averageError(state.weights));
+      if (state.errorHistory.length > 180) state.errorHistory.shift();
+    }
+    function nextExample() {
+      state.exampleIndex = (state.exampleIndex + 1) % examples.length;
+      state.round = makeRound();
+      state.phase = 2;
+      state.focus = 0;
+    }
+    function advance() {
+      if (state.phase === 0) { state.phase = 1; state.round = makeRound(); }
+      else if (state.phase === 1) state.phase = 2;
+      else if (state.phase === 2) state.phase = 3;
+      else if (state.phase === 3) { state.phase = 4; state.focus = 0; }
+      else if (state.phase === 4) { if (state.focus < 8) state.focus++; else commitRound(); }
+      else nextExample();
+    }
+
+    function slowTick() {
+      if (state.mode !== 'slow') return;
+      advance();
+      renderUI();
+      if (state.phase === 5) { stop(); renderUI(); return; }
+      timer = setTimeout(slowTick, state.phase === 4 ? 650 : 1200);
+    }
+    function practiceTick() {
+      if (state.mode !== 'practice') return;
+      if (state.phase === 5) nextExample();
+      commitRound();
+      renderUI();
+      if (state.updates >= state.practiceEnd) {
+        stop();
+        state.practicePaused = false;
+        renderUI(`训练完成！6 题平均相差从 ${n(initialAverage)} 降到 ${n(averageError(state.weights))}，9 根 3D 柱已经长出清晰的左负、中零、右正结构（学到的是小数，不必刚好是 −1、0、1）。`);
+        return;
+      }
+      timer = setTimeout(practiceTick, reduced.matches ? 420 : 165);
+    }
+
+    // Camera presets & drag
+    function setCam(preset) {
+      state.autoOrbit = false; $('nw3-cam-orbit').setAttribute('aria-pressed', 'false');
+      if (preset === 'iso') { state.targetYaw = 0.42; state.targetPitch = 0.44; }
+      else if (preset === 'side') { state.targetYaw = 0.04; state.targetPitch = 0.14; }
+      else if (preset === 'top') { state.targetYaw = 0.0; state.targetPitch = 1.36; }
+      ['iso', 'side', 'top'].forEach(k => $('nw3-cam-' + k).setAttribute('aria-pressed', String(k === preset)));
+    }
+    ['iso', 'side', 'top'].forEach(k => $('nw3-cam-' + k).addEventListener('click', () => setCam(k)));
+    $('nw3-cam-orbit').addEventListener('click', () => {
+      state.autoOrbit = !state.autoOrbit;
+      $('nw3-cam-orbit').setAttribute('aria-pressed', String(state.autoOrbit));
+    });
+
+    const wrap = $('nw3-canvas-wrap');
+    let dragging = false, lastX = 0, lastY = 0;
+    wrap.addEventListener('pointerdown', e => {
+      dragging = true; lastX = e.clientX; lastY = e.clientY;
+      state.autoOrbit = false; $('nw3-cam-orbit').setAttribute('aria-pressed', 'false');
+      try { wrap.setPointerCapture(e.pointerId); } catch {}
+    });
+    wrap.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX, dy = e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY;
+      state.targetYaw += dx * 0.0085;
+      state.targetPitch = Math.max(-0.95, Math.min(1.44, state.targetPitch + dy * 0.008));
+      ['iso', 'side', 'top'].forEach(k => $('nw3-cam-' + k).setAttribute('aria-pressed', 'false'));
+    });
+    const endDrag = () => { dragging = false; };
+    wrap.addEventListener('pointerup', endDrag);
+    wrap.addEventListener('pointercancel', endDrag);
+
+    // Button listeners
+    $('nw3-play').addEventListener('click', () => {
+      if (state.mode === 'slow') { stop(); renderUI(); return; }
+      stop(); state.practicePaused = false;
+      if (state.phase === 5) nextExample();
+      state.mode = 'slow'; renderUI();
+      timer = setTimeout(slowTick, state.phase === 4 ? 650 : 1100);
+    });
+    $('nw3-step').addEventListener('click', () => { stop(); state.practicePaused = false; advance(); renderUI(); });
+    $('nw3-practice').addEventListener('click', () => {
+      if (state.mode === 'practice') { stop(); state.practicePaused = true; renderUI('练习已暂停；中间 9 根 3D 柱保留当前学到的高度。'); return; }
+      stop();
+      if (!state.practicePaused) { state.practiceStart = state.updates; state.practiceEnd = state.updates + 60; }
+      state.practicePaused = false;
+      if (state.phase === 0) { state.phase = 1; state.round = makeRound(); }
+      state.mode = 'practice';
+      renderUI();
+      timer = setTimeout(practiceTick, 240);
+    });
+    $('nw3-reset').addEventListener('click', () => {
+      stop();
+      state.weights = initial.slice();
+      state.exampleIndex = 0;
+      state.phase = 0;
+      state.focus = 0;
+      state.updates = 0;
+      state.practiceStart = 0;
+      state.practiceEnd = 60;
+      state.practicePaused = false;
+      state.errorHistory = [initialAverage];
+      state.round = makeRound();
+      renderUI('已重置回第 ① 步（人为模板），随时可以重新体验随机起步和 60 次 3D 生长。');
+    });
+
+    // ============== 3D RENDERER ==============
+    function hexToRgb(hex) {
+      const h = hex.replace('#', '');
+      return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+    }
+    function shadeHex(hex, f, a = 1) {
+      const [r, g, b] = hexToRgb(hex);
+      const cl = v => Math.max(0, Math.min(255, Math.round(v)));
+      return `rgba(${cl(r * f)},${cl(g * f)},${cl(b * f)},${a})`;
+    }
+    function traceRoundRect(g, x, y, w, h, r) {
+      const rr = Math.min(r, w / 2, h / 2);
+      g.beginPath(); g.moveTo(x + rr, y);
+      g.arcTo(x + w, y, x + w, y + h, rr);
+      g.arcTo(x + w, y + h, x, y + h, rr);
+      g.arcTo(x, y + h, x, y, rr);
+      g.arcTo(x, y, x + w, y, rr);
+      g.closePath();
+    }
+    function drawPill(g, x, y, text, color, bg, border, W) {
+      g.save();
+      g.font = '600 12px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      const w = g.measureText(text).width + 16, h = 22;
+      const cx = Math.max(w / 2 + 6, Math.min(W - w / 2 - 6, x));
+      const cy = Math.max(h / 2 + 4, y);
+      traceRoundRect(g, cx - w / 2, cy - h / 2, w, h, 11);
+      g.fillStyle = bg; g.fill();
+      if (border) { g.strokeStyle = border; g.lineWidth = 1; g.stroke(); }
+      g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(text, cx, cy + 0.5);
+      g.restore();
+    }
+
+    function createProjector(W, H) {
+      const cy = Math.cos(state.yaw), sy = Math.sin(state.yaw);
+      const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
+      const focal = Math.min(W, H) * 1.24;
+      const ox = W * 0.5, oy = H * 0.53;
+      const camX = state.dist * cp * sy;
+      const camY = state.dist * sp;
+      const camZ = state.dist * cp * cy;
+      function project(x, y, z) {
+        const x1 = x * cy - z * sy;
+        const z1 = x * sy + z * cy;
+        const y2 = y * cp - z1 * sp;
+        const z2 = y * sp + z1 * cp;
+        const depth = Math.max(1.5, state.dist - z2);
+        const k = focal / depth;
+        return { x: ox + x1 * k, y: oy - y2 * k, depth };
+      }
+      return { project, camX, camY, camZ };
+    }
+
+    function pushBox(queue, proj, cx, y0, cz, sx, sy, sz, color, alpha = 0.95, stroke = 'rgba(255,255,255,0.2)') {
+      const x0 = cx - sx / 2, x1 = cx + sx / 2;
+      const z0 = cz - sz / 2, z1 = cz + sz / 2;
+      const yA = Math.min(y0, y0 + sy), yB = Math.max(y0, y0 + sy);
+      if (yB - yA < 0.01) return;
+      const p000 = proj.project(x0, yA, z0), p100 = proj.project(x1, yA, z0);
+      const p101 = proj.project(x1, yA, z1), p001 = proj.project(x0, yA, z1);
+      const p010 = proj.project(x0, yB, z0), p110 = proj.project(x1, yB, z0);
+      const p111 = proj.project(x1, yB, z1), p011 = proj.project(x0, yB, z1);
+      const faces = [
+        [p010, p110, p111, p011, 1.1],
+        [p000, p001, p101, p100, 0.55],
+        [p001, p011, p111, p101, 0.94],
+        [p000, p100, p110, p010, 0.68],
+        [p100, p101, p111, p110, 0.88],
+        [p000, p010, p011, p001, 0.72],
+      ];
+      for (const f of faces) {
+        queue.push({
+          depth: (f[0].depth + f[1].depth + f[2].depth + f[3].depth) * 0.25,
+          draw(g) {
+            g.beginPath(); g.moveTo(f[0].x, f[0].y); g.lineTo(f[1].x, f[1].y); g.lineTo(f[2].x, f[2].y); g.lineTo(f[3].x, f[3].y); g.closePath();
+            g.fillStyle = shadeHex(color, f[4], alpha); g.fill();
+            if (stroke) { g.strokeStyle = stroke; g.lineWidth = 0.85; g.stroke(); }
+          }
+        });
+      }
+    }
+
+    function pushPoly(queue, proj, pts, fill, stroke = null, lw = 1) {
+      const p2 = pts.map(p => proj.project(p[0], p[1], p[2]));
+      const depth = p2.reduce((s, p) => s + p.depth, 0) / p2.length;
+      queue.push({
+        depth,
+        draw(g) {
+          g.beginPath(); g.moveTo(p2[0].x, p2[0].y);
+          for (let i = 1; i < p2.length; i++) g.lineTo(p2[i].x, p2[i].y);
+          g.closePath();
+          if (fill) { g.fillStyle = fill; g.fill(); }
+          if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); }
+        }
+      });
+    }
+    function pushLine(queue, proj, a, b, color, lw = 1.8, dash = null, alpha = 1) {
+      const p0 = proj.project(a[0], a[1], a[2]), p1 = proj.project(b[0], b[1], b[2]);
+      queue.push({
+        depth: (p0.depth + p1.depth) * 0.5,
+        draw(g) {
+          g.save(); g.globalAlpha = alpha; g.strokeStyle = color; g.lineWidth = lw;
+          if (dash) g.setLineDash(dash);
+          g.beginPath(); g.moveTo(p0.x, p0.y); g.lineTo(p1.x, p1.y); g.stroke();
+          g.restore();
+        }
+      });
+    }
+
+    function draw3DScene(W, H) {
+      const proj = createProjector(W, H);
+      const queue = [];
+      const e = examples[state.exampleIndex];
+      const updating = state.phase === 4;
+
+      const leftX = -4.3, midX = 0.0, rightX = 4.35;
+      const step = 1.02;
+
+      // 3 translucent zero-plane glass platforms at y = 0
+      pushPoly(queue, proj, [
+        [leftX - 1.65, 0, -1.65], [leftX + 1.65, 0, -1.65], [leftX + 1.65, 0, 1.65], [leftX - 1.65, 0, 1.65],
+      ], 'rgba(113, 225, 206, 0.08)', 'rgba(113, 225, 206, 0.45)', 1.4);
+
+      pushPoly(queue, proj, [
+        [midX - 1.85, 0, -1.85], [midX + 1.85, 0, -1.85], [midX + 1.85, 0, 1.85], [midX - 1.85, 0, 1.85],
+      ], 'rgba(88, 166, 255, 0.09)', 'rgba(88, 166, 255, 0.55)', 1.6);
+
+      pushPoly(queue, proj, [
+        [rightX - 1.45, 0, -1.2], [rightX + 1.45, 0, -1.2], [rightX + 1.45, 0, 1.2], [rightX - 1.45, 0, 1.2],
+      ], 'rgba(255, 207, 120, 0.08)', 'rgba(255, 207, 120, 0.45)', 1.4);
+
+      // Left: 3x3 Input Example Pixels
+      for (let i = 0; i < 9; i++) {
+        const r = Math.floor(i / 3) - 1, c = (i % 3) - 1;
+        const gx = leftX + c * 0.92, gz = r * 0.92;
+        const pv = e.x[i], focused = updating && i === state.focus;
+        pushBox(queue, proj, gx, 0, gz, 0.72, pv ? 0.95 : 0.14, 0.72, focused ? '#ffcf78' : (pv ? '#71e1ce' : '#182d4a'), pv ? 0.96 : 0.72, focused ? '#ffffff' : 'rgba(255,255,255,0.2)');
+      }
+
+      // Center: 3x3 Learning Weight Pillars (animated smooth heights!)
+      const weightScale = 1.95;
+      for (let i = 0; i < 9; i++) {
+        const r = Math.floor(i / 3) - 1, c = (i % 3) - 1;
+        const gx = midX + c * step, gz = r * step;
+        const wv = state.displayWeights[i];
+        const focused = updating && i === state.focus;
+        const h = Math.abs(wv) < 0.03 ? 0.1 : Math.max(-2.6, Math.min(2.6, wv * weightScale));
+        const col = focused ? '#ffcf78' : (wv > 0.02 ? '#58a6ff' : wv < -0.02 ? '#ff9d4d' : '#2a4263');
+        pushBox(queue, proj, gx, 0, gz, 0.74, h, 0.74, col, Math.abs(wv) < 0.03 ? 0.65 : 0.96, focused ? '#ffffff' : 'rgba(255,255,255,0.24)');
+
+        // During Phase 4, connect pixel[focus] -> weight[focus] with laser + show nudge direction
+        if (focused) {
+          const lx = leftX + c * 0.92, lz = r * 0.92;
+          pushLine(queue, proj, [lx, e.x[i] ? 1.0 : 0.2, lz], [gx, h, gz], '#ffcf78', 2.4, [5, 4], 0.95);
+          const d = state.round.deltas[i];
+          if (Math.abs(d) > 1e-6) {
+            const dir = d > 0 ? 0.7 : -0.7;
+            pushLine(queue, proj, [gx, h, gz], [gx, h + dir, gz], d > 0 ? '#3ddc84' : '#ff6b6b', 3.5, null, 0.98);
+          }
+        }
+      }
+
+      // Right: Score vs Target twin 3D pillars + Error gap bracket
+      const scoreScale = 0.75;
+      const scH = Math.abs(state.displayScore) < 0.04 ? 0.12 : Math.max(-2.6, Math.min(2.6, state.displayScore * scoreScale));
+      const tgH = Math.abs(state.displayTarget) < 0.04 ? 0.12 : Math.max(-2.6, Math.min(2.6, state.displayTarget * scoreScale));
+      const errNow = Math.abs(state.displayTarget - state.displayScore);
+      const scColor = errNow < 0.25 ? '#3ddc84' : (state.displayScore >= 0 ? '#58a6ff' : '#ff9d4d');
+
+      pushBox(queue, proj, rightX - 0.55, 0, 0, 0.76, scH, 0.76, scColor, 0.95, 'rgba(255,255,255,0.28)');
+      pushBox(queue, proj, rightX + 0.55, 0, 0, 0.76, tgH, 0.76, '#ffcf78', 0.42, 'rgba(255,207,120,0.85)');
+
+      // Vertical gap indicator connecting score top to target top
+      if (state.phase >= 2 && errNow > 0.05) {
+        const yS = state.displayScore * scoreScale;
+        const yT = state.displayTarget * scoreScale;
+        pushLine(queue, proj, [rightX - 0.55, yS, 0], [rightX + 0.55, yS, 0], '#ff6b6b', 1.4, [3, 3], 0.8);
+        pushLine(queue, proj, [rightX, yS, 0], [rightX, yT, 0], '#ff6b6b', 3.0, null, 0.92);
+      }
+
+      queue.sort((a, b) => b.depth - a.depth);
+      for (const item of queue) item.draw(ctx);
+
+      // Crisp 2D HUD labels
+      const pL = proj.project(leftX, -1.9, 1.5);
+      const pM = proj.project(midX, -2.25, 1.7);
+      const pR = proj.project(rightX, -1.9, 1.2);
+      drawPill(ctx, pL.x, Math.min(H - 18, pL.y), '练习图：' + e.name, '#71e1ce', 'rgba(6,21,42,0.88)', 'rgba(113,225,206,0.45)', W);
+      drawPill(ctx, pM.x, Math.min(H - 18, pM.y), '9 个权重（正上 / 负下）', '#9dc5ff', 'rgba(6,21,42,0.88)', 'rgba(88,166,255,0.5)', W);
+      drawPill(ctx, pR.x, Math.min(H - 18, pR.y), '得分 vs 目标', '#ffcf78', 'rgba(6,21,42,0.88)', 'rgba(255,207,120,0.45)', W);
+
+      const pScTop = proj.project(rightX - 0.55, (scH >= 0 ? scH + 0.48 : scH - 0.48), 0);
+      const pTgTop = proj.project(rightX + 0.55, (tgH >= 0 ? tgH + 0.48 : tgH - 0.48), 0);
+      drawPill(ctx, pScTop.x, Math.max(18, Math.min(H - 42, pScTop.y)), '得分 ' + n(state.displayScore), scColor, 'rgba(6,21,42,0.9)', scColor, W);
+      drawPill(ctx, pTgTop.x, Math.max(18, Math.min(H - 42, pTgTop.y)), '目标 ' + n(state.displayTarget), '#ffcf78', 'rgba(6,21,42,0.9)', '#ffcf78', W);
+    }
+
+    let prevW = 0, prevH = 0, prevDpr = 0;
+    function frame(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      if (state.autoOrbit && !dragging) state.targetYaw += dt * 0.36;
+      const k = Math.min(1, dt * 9);
+      state.yaw += (state.targetYaw - state.yaw) * k;
+      state.pitch += (state.targetPitch - state.pitch) * k;
+
+      // Smoothly interpolate 3D weight pillars & score pillars
+      const targetW = currentDisplayTargetWeights();
+      const wk = Math.min(1, dt * 11);
+      for (let i = 0; i < 9; i++) {
+        state.displayWeights[i] += (targetW[i] - state.displayWeights[i]) * wk;
+      }
+      const e = examples[state.exampleIndex];
+      const targetScore = state.phase === 0 ? 3 : (state.phase === 5 ? state.round.afterScore : state.round.score);
+      state.displayScore += (targetScore - state.displayScore) * wk;
+      state.displayTarget += (e.target - state.displayTarget) * wk;
+
+      const rect = wrap.getBoundingClientRect();
+      const W = Math.max(240, Math.round(rect.width));
+      const H = Math.max(240, Math.round(rect.height));
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (W !== prevW || H !== prevH || dpr !== prevDpr) {
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+        prevW = W; prevH = H; prevDpr = dpr;
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      draw3DScene(W, H);
+      requestAnimationFrame(frame);
+    }
+
+    renderUI();
+    requestAnimationFrame(frame);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && state.mode) {
+        const wasP = state.mode === 'practice';
+        stop();
+        state.practicePaused = wasP;
+        renderUI();
+      }
+    });
+  })();
+  </script>
+</body>
+</html>
