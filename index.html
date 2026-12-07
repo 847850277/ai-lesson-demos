@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AI 原理小课 · 互动动画演示</title>
-  <meta name="description" content="《AI 原理小课》系列配套互动动画合集，全系支持 2D 平面版与 3D 立体版自由切换：3×3 卷积窗口、点积零分墙、9 个权重梯度下降生长。">
+  <meta name="description" content="《AI 原理小课》4 个配套互动实验，均支持 2D 平面版与 3D 立体版：第 05 期滑动窗口、第 07 期点积正片配套，第 08 期离散差分与亮度地形预习，以及第 20 期权重学习拓展。">
   <style>
     :root {
       --bg: #06152a;
@@ -207,13 +207,10 @@
           <a class="cta accent-solid" href="./digit-window-3d.html">3D 立体版 →</a>
         </div>
       </div>
-    </section>
 
-    <div class="section-title spaced">后续期数 · 提前体验与选学拓展</div>
-    <section class="grid">
-      <div class="card preview">
+      <div class="card primary">
         <div class="tag-row">
-          <span class="tag preview">第 07 期 · 原理预习</span>
+          <span class="tag main">第 07 期 · 正片配套</span>
           <span class="tag badge3d">2D / 3D 双版本</span>
         </div>
         <h2>点积：一对一相乘，再合起来</h2>
@@ -224,8 +221,29 @@
           <strong>版本怎么选：</strong><strong>2D 版</strong>适合对照算式；<strong>3D 版</strong>可拖动旋转看清“绕 a 旋转不改影子，所有垂直方向乘 0 全不算分”。
         </div>
         <div class="cta-pair">
-          <a class="cta blue-outline" href="./dot-product.html">2D 平面版 →</a>
-          <a class="cta blue-solid" href="./dot-product-3d.html">3D 立体版 →</a>
+          <a class="cta accent-outline" href="./dot-product.html">2D 平面版 →</a>
+          <a class="cta accent-solid" href="./dot-product-3d.html">3D 立体版 →</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-title spaced">后续期数 · 提前体验与选学拓展</div>
+    <section class="grid">
+      <div class="card preview">
+        <div class="tag-row">
+          <span class="tag preview">第 08 期 · 原理预习</span>
+          <span class="tag badge3d">2D / 3D 双版本</span>
+        </div>
+        <h2>离散差分：从亮度地形看斜率</h2>
+        <p>
+          把像素立成亮度山坡，用差分尺子对照“右格 − 左格”与点积写法；在真实小猫上拖动剖面，或让灰度图平滑立起为 3D 地形，看清平地归零、明暗交界产生正负响应。
+        </p>
+        <div class="steps">
+          <strong>版本怎么选：</strong><strong>2D 版</strong>对照亮度剖面与差分曲线；<strong>3D 版</strong>拖动探测框量横坡、纵坡。再移动目标，观察差分尖峰同步平移。
+        </div>
+        <div class="cta-pair">
+          <a class="cta blue-outline" href="./discrete-difference.html">2D 平面版 →</a>
+          <a class="cta blue-solid" href="./discrete-difference-3d.html">3D 立体版 →</a>
         </div>
       </div>
 
