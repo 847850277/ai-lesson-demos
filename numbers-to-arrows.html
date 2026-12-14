@@ -1,0 +1,1284 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="AI 原理小课第 07 期番外。用奶茶配方、旋转的方格纸和 9 个亮度推子，亲手试出数字、方向和点积的关系。">
+<title>为什么能把一排数字画成箭头？ · AI 原理小课 07 番外</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg:#06152a; --paper:#0b1424; --panel:#0c2038; --line:#26405c;
+  --ink:#edf5ff; --muted:#a4b8cc; --cyan:#71e1ce; --gold:#ffcf78; --blue:#79adff;
+  --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+}
+* { box-sizing:border-box }
+[hidden] { display:none!important }
+html { background:var(--bg) }
+body {
+  margin:0; color:var(--ink);
+  background:radial-gradient(ellipse at 82% 0%,#11314866,transparent 50%),var(--bg);
+  font:16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+  font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased;
+}
+button,input { font:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:manipulation }
+button {
+  min-width:0; min-height:44px; padding:8px 12px; color:#c4d4e5; border:1px solid var(--line);
+  border-radius:9px; background:#10263f; font-size:14px; line-height:1.4;
+  transition:background .15s,border-color .15s,color .15s;
+}
+@media (hover:hover) { button:hover { border-color:var(--cyan); color:var(--ink) } }
+button:active { background:#1b3955 }
+button:focus-visible,input:focus-visible,canvas:focus-visible { outline:3px solid var(--gold); outline-offset:3px }
+button[aria-pressed=true] { background:#71e1ce14; border-color:var(--cyan); color:var(--cyan) }
+button.primary { color:var(--bg); background:var(--cyan); border-color:var(--cyan); font-weight:750 }
+button.primary[aria-pressed=true] { background:var(--gold); border-color:var(--gold) }
+h1,h2,h3,p { margin:0 }
+h1 { font-size:clamp(25px,3vw,36px); font-weight:800; line-height:1.3; letter-spacing:-.03em }
+h2 { font-size:20px; line-height:1.4 }
+h3 { font-size:15px; font-weight:650 }
+strong { font-weight:700 }
+output,.num { font-family:var(--mono); font-variant-numeric:tabular-nums }
+output { font-size:18px; font-weight:700; color:var(--ink) }
+.cyan { color:var(--cyan) }
+.gold { color:var(--gold) }
+.blue { color:var(--blue) }
+.small,.caption { color:var(--muted); font-size:13px }
+.caption { font-size:14px; line-height:1.7 }
+.app { width:min(1180px,100%); margin:auto; padding:25px 24px 30px }
+.row,.hero,.stage-head,.control label,.note { display:flex; align-items:center; justify-content:space-between; gap:10px }
+.hero { margin-bottom:20px }
+.eyebrow { display:flex; align-items:center; gap:12px; font-size:13px; letter-spacing:.08em; color:var(--cyan); margin-bottom:8px }
+.eyebrow span { color:var(--muted); border-left:1px solid #40546a; padding-left:12px; line-height:1.15; letter-spacing:.04em }
+#reset { display:flex; gap:7px; align-items:center; background:#0b1e34; padding:8px 14px }
+#reset b { font:22px/1 sans-serif; color:var(--cyan) }
+.tabs,.choices,.metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) }
+.tabs { gap:8px; margin-bottom:18px }
+.tab { text-align:left; padding:13px 16px; display:flex; gap:12px; align-items:center; font-size:16px; font-weight:650; background:#0b1e34; border-radius:10px; color:var(--muted) }
+.tab b { font:500 21px/1 sans-serif }
+.tab[aria-selected=true] { border-color:var(--cyan); background:#71e1ce14; color:var(--ink) }
+.tab[aria-selected=true] b { color:var(--cyan) }
+.short { display:none }
+.panel,.layout,.card,.control { display:grid; min-width:0 }
+.panel,.layout { gap:15px }
+.layout { grid-template-columns:minmax(0,1.82fr) minmax(350px,1fr) }
+.stage,.card,.work { border:1px solid var(--line); border-radius:14px; background:linear-gradient(140deg,var(--panel),#091b30); min-width:0 }
+.stage { display:flex; flex-direction:column; overflow:hidden }
+.stage-head { padding:11px 16px; min-height:56px; font-size:14px; border-bottom:1px solid var(--line); flex-wrap:wrap }
+.legend { display:flex; flex-wrap:wrap; align-items:center; gap:16px; font-size:14px }
+.legend span { display:inline-flex; align-items:center; gap:7px }
+.legend span::before { content:""; display:block; width:9px; height:9px; background:currentColor; border-radius:50% }
+.switch { display:flex; gap:6px }
+.switch button { min-height:40px; padding:7px 11px }
+#views [data-view=arrows]::before { content:"↗"; font:600 16px/1 var(--mono); margin-right:5px }
+#views [data-view=arrows][aria-pressed=false] { background:var(--cyan); color:var(--bg); font-weight:700 }
+#views [data-view=points][aria-pressed=true] { border-color:#4d6a87; background:#1a3550; color:var(--ink) }
+.plot { display:block; width:100%; height:365px; flex:auto; touch-action:none; cursor:crosshair; background:var(--paper) }
+.plot.dragging { cursor:grabbing }
+.metrics { border-top:1px solid var(--line); padding:15px 0; background:#0d243c80 }
+.metric { text-align:center; min-width:0 }
+.metric+.metric { border-left:1px solid var(--line) }
+.metric span { display:block; font-size:13px; color:var(--muted); margin-bottom:5px }
+.metric output { font-size:clamp(20px,2vw,26px); line-height:1.25 }
+.metric small { font:600 15px var(--mono); margin-left:7px; color:var(--gold) }
+.card { padding:20px; gap:16px; align-content:space-between }
+.choices { gap:7px }
+.choices button { padding:9px 3px; font-weight:550 }
+.choices button .num { display:block; font-size:14px; margin-top:4px; font-weight:500 }
+#cups button[aria-pressed=true] { color:var(--gold); border-color:var(--gold); background:#ffcf7812 }
+#inputs button[aria-pressed=true] { color:var(--blue); border-color:var(--blue); background:#79adff16 }
+#recipe { font-size:23px }
+.control { gap:2px; --accent:var(--cyan) }
+.control label { font-size:15px }
+.control output { color:var(--accent); font-size:19px }
+.control .ends { display:flex; justify-content:space-between; color:var(--muted); font:13px var(--mono) }
+.ingredient { --accent:var(--gold) }
+.ingredient label span span { color:var(--muted); font-size:13px; margin-left:7px }
+.rule { border-top:1px solid var(--line); padding-top:16px }
+input[type=range] {
+  width:100%; min-width:0; height:36px; margin:0; border:0; padding:0;
+  appearance:none; -webkit-appearance:none; background:none; touch-action:pan-y;
+  --track:linear-gradient(to right,var(--accent) var(--fill),#2a4662 var(--fill));
+}
+input[type=range]::-webkit-slider-runnable-track { height:6px; border-radius:5px; background:var(--track) }
+input[type=range]::-moz-range-track { height:6px; border-radius:5px; background:var(--track) }
+input[type=range]::-webkit-slider-thumb { appearance:none; width:20px; height:20px; margin-top:-7px; background:var(--accent); border-radius:50%; border:3px solid #10253b; box-shadow:0 0 0 1px var(--accent) }
+input[type=range]::-moz-range-thumb { width:15px; height:15px; background:var(--accent); border-radius:50%; border:3px solid #10253b; box-shadow:0 0 0 1px var(--accent) }
+.note { padding:14px 18px; border:1px solid #71e1ce44; background:#71e1ce09; border-radius:12px; color:#d1e0ee; font-size:15px; line-height:1.7 }
+.note strong { color:var(--cyan) }
+.next { flex:none; background:transparent; border:0; padding:4px; color:var(--cyan); white-space:nowrap; font-weight:650 }
+#shadow .metrics { grid-template-columns:repeat(5,minmax(0,1fr)) }
+#shadow .metric output { font-size:22px }
+#shadow .legend span::before { width:16px; height:4px; border-radius:3px }
+#shadow .card { gap:13px }
+#paper { height:342px }
+#templates button { font:600 15px var(--mono); min-height:44px }
+#ground-eq { font:700 clamp(19px,1.85vw,23px)/1.4 var(--mono); margin-bottom:6px }
+#ground-note { min-height:3.4em }
+.spin { display:grid; grid-template-columns:.57fr 1.67fr 1.15fr; gap:6px; margin-top:8px }
+.spin button { padding:8px 2px; font-size:13px }
+.work { display:grid; grid-template-columns:.93fr 1.5fr .98fr; align-items:center; padding:16px 0 }
+.work>div { min-width:0; padding:0 18px; font-size:14px }
+.work>div+div { border-left:1px solid var(--line) }
+.work .num { font-size:17px; line-height:1.6; font-weight:600 }
+.work p { margin-bottom:6px }
+.answer { font-size:26px; font-weight:750 }
+#rotation-sum { color:var(--ink) }
+#rotation-eq,#rotation-sum { white-space:nowrap }
+#rotation-eq { font-size:16px }
+#pixels .layout { grid-template-columns:minmax(0,1fr) 306px }
+#patterns { grid-template-columns:repeat(4,minmax(0,1fr)) }
+#patterns button { min-height:46px }
+.mix-content { padding:18px; display:grid; gap:18px; flex:1; align-content:space-evenly }
+.mixer { display:grid; grid-template-columns:minmax(156px,1fr) 30px minmax(0,2.65fr); gap:12px; align-items:center }
+.patch { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; margin-top:10px }
+.pixel { container-type:inline-size; display:flex; flex-direction:column; align-items:center; justify-content:center; aspect-ratio:1; min-height:0; padding:0; border-radius:6px; font:700 16px/1.3 var(--mono); border:1px solid #a0bdd552 }
+.pixel small { font:12px/1.3 var(--mono); opacity:.85 }
+.pixel.linked { outline:2px solid var(--gold); outline-offset:1px }
+.unfold { font:26px var(--mono); color:var(--cyan); text-align:center }
+.channels { display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); min-width:0; gap:2px }
+.channel { container-type:inline-size; position:relative; min-width:0; border-radius:7px; display:grid; grid-template-columns:minmax(0,1fr); place-items:center; gap:5px; padding:6px 0; --accent:var(--cyan); color:var(--muted); font:14px var(--mono) }
+.channel:nth-child(3n+1):not(:first-child)::before { position:absolute; content:""; left:-2px; top:5%; height:90%; border-left:1px solid var(--line) }
+.channel.linked { background:#ffcf7818; --accent:var(--gold); color:var(--gold) }
+.channel output { font-size:15px }
+.fader { position:relative; display:block; width:100%; height:160px }
+.fader::before {
+  content:""; position:absolute; top:8px; bottom:8px; left:50%; width:58%; max-width:28px; transform:translateX(-50%);
+  background:repeating-linear-gradient(to top,#37536e 0 1px,transparent 1px 10%);
+}
+input[type=range].vertical {
+  position:absolute; inset:0; width:100%; height:100%; writing-mode:vertical-lr; direction:rtl; touch-action:none;
+  --track:linear-gradient(to top,var(--accent) var(--fill),#203951 var(--fill));
+}
+input.vertical::-webkit-slider-runnable-track { width:7px; height:100%; box-shadow:0 0 0 3px #09192c }
+input.vertical::-moz-range-track { width:7px; height:100%; box-shadow:0 0 0 3px #09192c }
+input.vertical::-webkit-slider-thumb {
+  width:26px; height:18px; border-radius:4px; margin:0 0 0 -9.5px; border:1px solid var(--accent); box-shadow:0 2px 3px #0008;
+  background:linear-gradient(to bottom,var(--accent) 0 41%,#15394b 41% 58%,var(--accent) 58% 100%);
+}
+input.vertical::-moz-range-thumb { width:24px; height:16px; border-radius:4px; border:1px solid var(--accent); background:linear-gradient(to bottom,var(--accent) 0 41%,#15394b 41% 58%,var(--accent) 58% 100%) }
+.weight { color:var(--muted); font-size:13px }
+.product { display:block; width:96%; text-align:center; font-weight:650; font-size:15px; padding-top:6px; border-top:1px solid #355069 }
+.channel .long,.pixel .long { font-size:min(14px,calc(152cqw / var(--digits))); letter-spacing:-.035em }
+.product[data-sign="1"] { color:var(--gold) }
+.product[data-sign="-1"] { color:var(--blue) }
+.mix-foot { padding:13px 18px; background:#0d243c80; border-top:1px solid var(--line) }
+#mix-total { font-size:30px; margin-left:7px }
+#ledger { font:15px/1.7 var(--mono); overflow-wrap:anywhere }
+.dashboard { align-content:space-between; gap:14px }
+.dashboard output { font-size:22px }
+.bar { height:10px; overflow:hidden; background:#243e58; border-radius:5px; margin:10px 0 7px }
+#power { border-radius:inherit; height:100%; background:var(--cyan) }
+#meter { display:block; width:100%; max-width:280px; height:128px; margin:3px auto 0 }
+#mix-angle { display:block; text-align:center; font-size:23px; line-height:1.2; margin-bottom:5px }
+.pixel-summary { display:none }
+.comparison { font-size:14px; color:var(--muted) }
+.comparison output { font-size:17px }
+#warning { display:block }
+#warning .gold { color:var(--gold) }
+@media(min-width:931px) and (max-height:820px) {
+  .app { padding-top:17px; padding-bottom:16px }
+  .hero,.tabs { margin-bottom:13px }
+  .eyebrow { margin-bottom:4px }
+  h1 { font-size:32px }
+  .tab { padding-block:10px }
+  .panel { gap:12px }
+  .stage-head { min-height:49px; padding-block:8px }
+  .note { padding-block:9px }
+  .note button { min-height:36px }
+  .metrics { padding:11px 0 }
+  .card { padding:16px; gap:12px }
+  .work { padding-block:12px }
+  .mix-content { gap:12px; padding-block:12px }
+  .mix-foot { padding-block:9px }
+  .mix-content .rule { padding-top:12px }
+  .dashboard { gap:9px }
+}
+@media(max-width:1060px) {
+  .layout { grid-template-columns:minmax(0,1fr) 344px }
+  .card { padding:16px }
+  .stage-head { padding:10px 12px }
+  .switch button { font-size:13px; padding:6px 8px }
+  .work>div { padding:0 12px }
+  .work .num,#rotation-eq { font-size:15px }
+  #pixels .layout { grid-template-columns:minmax(0,1fr) 265px }
+  .mixer { gap:6px; grid-template-columns:144px 24px minmax(0,1fr) }
+  .mix-content { padding:14px }
+  .channel output,.product,.pixel { font-size:13px }
+  .weight { font-size:12px }
+}
+@media(max-width:930px) {
+  .layout,#pixels .layout { grid-template-columns:1fr }
+  .tab { padding:12px 10px; gap:8px; font-size:15px }
+  .card { gap:14px }
+  .tea-controls,.shadow-controls { grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:24px; align-items:center }
+  .tea-controls .rule { grid-column:1/-1 }
+  .shadow-controls .rule { padding:0; border:none; grid-area:1/2/4/3 }
+  .work { grid-template-columns:1fr 1.3fr }
+  .work>div:last-child { grid-column:1/-1; border:0; border-top:1px solid var(--line); display:flex; align-items:center; gap:14px; margin-top:14px; padding-top:12px; flex-wrap:wrap }
+  .work>div:last-child p { margin:0 }
+  .dashboard { grid-template-columns:1fr 1fr; column-gap:20px; align-items:center }
+  .dial { grid-area:1/2/5/3; padding-top:0; border:0 }
+  .mixer { grid-template-columns:1fr 26px 2.6fr }
+}
+@media(max-width:710px) {
+  .app { padding:18px 14px 24px }
+  .hero { margin-bottom:16px; display:block; position:relative }
+  .eyebrow { font-size:12px; letter-spacing:.04em; gap:9px; margin-bottom:13px }
+  .eyebrow span { padding-left:9px }
+  #reset { position:absolute; top:-11px; right:0; background:transparent; border:none; padding:6px 0 6px 6px; font-size:13px; gap:4px }
+  #reset b { font-size:19px }
+  h1 { font-size:clamp(21px,6.25vw,28px) }
+  h2 { font-size:18px }
+  .tabs { gap:6px; margin-bottom:13px }
+  .tab { justify-content:center; font-size:14px; padding:11px 2px; gap:5px }
+  .tab b { font-size:17px }
+  .wide { display:none }
+  .short { display:inline }
+  .layout,.panel { gap:12px }
+  .card,.tea-controls,.shadow-controls,.dashboard { padding:14px; grid-template-columns:1fr }
+  .shadow-controls .rule,.dial { grid-area:auto; border-top:1px solid var(--line); padding-top:12px }
+  .stage-head { min-height:45px; gap:9px }
+  .legend { gap:12px; font-size:13px }
+  #views { width:100% }
+  #views button { flex:auto; padding:7px 3px; min-height:44px }
+  .plot { height:clamp(255px,71vw,350px) }
+  #paper { height:clamp(286px,80vw,360px) }
+  .metrics { padding:12px 0 }
+  .metric span { font-size:12px; margin-bottom:3px }
+  .metric output { font-size:19px }
+  .metric small { font-size:12px; margin-left:3px }
+  #shadow .metric output { font-size:16px }
+  #shadow .metrics { grid-template-columns:1fr 1fr 1.35fr 1fr 1fr }
+  .note { align-items:flex-start; flex-wrap:wrap; padding:12px 14px; gap:4px; font-size:14px }
+  .next { margin-left:auto }
+  .work { grid-template-columns:1fr; padding:0 }
+  .work>div,.work>div:last-child { padding:12px 14px; margin:0 }
+  .work>div+div { border:0; border-top:1px solid var(--line) }
+  .work .num,#rotation-eq { font-size:clamp(13px,3.9vw,16px) }
+  .spin button { font-size:13px }
+  #ground-note { min-height:0 }
+  #patterns { grid-template-columns:repeat(2,1fr); gap:6px }
+  #patterns button { font-size:13px }
+  .mix-content { padding:12px 10px; gap:14px }
+  .mixer { grid-template-columns:1fr; gap:10px }
+  .pixel-wrap { display:flex; flex-direction:row-reverse; gap:20px; align-items:center; justify-content:center }
+  .pixel-wrap h3 { display:none }
+  .pixel-summary { display:grid; gap:8px; width:132px; font-size:13px; color:var(--muted) }
+  .pixel-summary b { font-size:17px }
+  .patch { width:152px; margin:0 }
+  .pixel { font-size:14px; min-height:44px }
+  .unfold { display:none }
+  .fader { height:134px }
+  .channels { gap:1px }
+  .channel { gap:4px; font-size:13px }
+  .channel output,.product { font-size:clamp(11px,3.25vw,14px); letter-spacing:-.035em }
+  .weight { font-size:12px }
+  .mix-foot { padding:12px; flex-wrap:wrap }
+  #mix-total { font-size:25px }
+  #ledger { font-size:13px }
+  .dashboard { grid-template-columns:1fr; gap:12px }
+  .dashboard .dial { grid-area:auto }
+  #warning { font-size:15px }
+  #pixels .stage-head .small { font-size:12px }
+  input[type=range]:not(.vertical) { height:42px }
+  .switch button { min-height:44px }
+}
+@media(max-width:370px) {
+  .app { padding-left:10px; padding-right:10px }
+  .tab { font-size:13px; gap:3px }
+  .metric output,#shadow .metric output { font-size:15px }
+  .stage-head .small,.eyebrow span { display:none }
+  .choices button { font-size:13px }
+  #views button { font-size:12px }
+  .pixel-wrap { gap:10px }
+  .pixel-summary { width:115px }
+  .pixel-summary b { font-size:15px }
+  .patch { width:146px }
+  .work .num,#rotation-eq { font-size:12px }
+}
+@media(prefers-reduced-motion:reduce) { * { transition:none!important } }
+
+.lesson-topbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;background:#101d30;border-bottom:1px solid #22344d;position:sticky;top:0;z-index:30}
+.lesson-left{display:flex;align-items:center;gap:10px;min-width:0}
+.lesson-back{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-size:14px;font-weight:600;color:#71e1ce;padding:6px 12px;border-radius:999px;white-space:nowrap;border:1px solid #2b4865;background:#17263c}
+.lesson-back:hover{opacity:.88;text-decoration:none}
+.lesson-badge{font-size:13px;color:#a9bad0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ver-switch{display:inline-flex;align-items:center;gap:4px;padding:3px;border-radius:999px;border:1px solid #2b4865;background:#091628}
+.ver-pill{text-decoration:none;font-size:13px;font-weight:700;padding:5px 12px;border-radius:999px;white-space:nowrap;color:#a9bad0;transition:all .14s ease}
+.ver-pill:hover{color:#f1f5ff;text-decoration:none}
+.ver-pill.active{background:#71e1ce;color:#06152a}
+@media(max-width:680px){.lesson-topbar{padding:8px 10px}.lesson-badge{display:none}.ver-pill{font-size:12px;padding:4px 10px}}
+</style>
+</head>
+<body>
+<header class="lesson-topbar">
+  <div class="lesson-left">
+    <a class="lesson-back" href="./">← 返回互动列表</a>
+    <span class="lesson-badge">第 07 期加餐 · 为什么能把一排数字画成箭头？</span>
+  </div>
+  <nav class="ver-switch" aria-label="配套页面切换">
+    <span class="ver-pill active" aria-current="page">三步拆解 2D</span>
+    <a class="ver-pill" href="./dot-product.html">第 07 期正片</a>
+  </nav>
+</header>
+<main class="app">
+  <header class="hero">
+    <div>
+      <div class="eyebrow">AI 原理小课 / 07 番外<span>2D 交互版</span></div>
+      <h1>为什么能把一排数字画成箭头？</h1>
+    </div>
+    <button id="reset"><b aria-hidden="true">↺</b>重置本步</button>
+  </header>
+  <nav class="tabs" role="tablist" aria-label="三步看懂点积">
+    <button class="tab" id="tab-tea" role="tab" aria-selected="true" aria-controls="tea">
+      <b>①</b><span class="wide">点怎么变成箭头？</span><span class="short">点变箭头</span>
+    </button>
+    <button class="tab" id="tab-shadow" role="tab" aria-selected="false" aria-controls="shadow" tabindex="-1">
+      <b>②</b><span class="wide">乘加怎么变成影子？</span><span class="short">乘加与影子</span>
+    </button>
+    <button class="tab" id="tab-pixels" role="tab" aria-selected="false" aria-controls="pixels" tabindex="-1">
+      <b>③</b><span class="wide">9 格像素怎么变成 9 维箭头？</span><span class="short">9 维箭头</span>
+    </button>
+  </nav>
+  <noscript>请在浏览器中启用 JavaScript。全部演示都能离线运行。</noscript>
+
+  <section id="tea" class="panel" role="tabpanel" aria-labelledby="tab-tea">
+    <div class="layout">
+      <div class="stage">
+        <div class="stage-head">
+          <div class="legend"><span class="cyan">中杯基准</span><span class="gold">拖动金色终点</span></div>
+          <div class="switch" id="views" role="group" aria-label="方格纸画法">
+            <button data-view="points" aria-pressed="true">只看孤立的点</button>
+            <button data-view="arrows" aria-pressed="false">从原点 (0, 0) 拉线成箭头</button>
+          </div>
+        </div>
+        <canvas id="graph" class="plot" tabindex="0" aria-label="奶茶配方方格纸。拖动金色终点，或用方向键微调茶和奶的份数。"></canvas>
+        <div class="metrics">
+          <div class="metric"><span>茶奶比</span><output id="ratio" class="gold"></output></div>
+          <div class="metric"><span>箭头长度</span><output id="tea-length"></output><small id="cup-times"></small></div>
+          <div class="metric"><span>与中杯的夹角</span><output id="tea-angle" class="cyan"></output></div>
+        </div>
+      </div>
+      <div class="card tea-controls">
+        <div class="row"><h2>调一杯奶茶</h2><output id="recipe" class="gold"></output></div>
+        <div class="choices" id="cups" role="group" aria-label="奶茶配方">
+          <button data-cup="medium">中杯 <span class="num">[3, 2]</span></button>
+          <button data-cup="large">大杯翻倍 <span class="num">[6, 4]</span></button>
+          <button data-cup="swap">换配方 <span class="num">[2, 3]</span></button>
+        </div>
+        <div class="control ingredient">
+          <label for="tea-x"><span>茶 <span>向右走 x 格</span></span><output id="tea-x-out"></output></label>
+          <input type="range" id="tea-x" min="0" max="8" step="0.1" value="6">
+        </div>
+        <div class="control ingredient">
+          <label for="tea-y"><span>奶 <span>向上走 y 格</span></span><output id="tea-y-out"></output></label>
+          <input type="range" id="tea-y" min="0" max="5" step="0.1" value="4">
+        </div>
+        <div class="control rule">
+          <label for="tea-scale">茶和奶同比例缩放<output id="tea-scale-out"></output></label>
+          <input id="tea-scale" type="range" min="0.5" max="2.5" step="0.05" value="2">
+          <div class="ends"><span>0.5×</span><span id="tea-base"></span><span>2.5×</span></div>
+        </div>
+        <p class="caption" id="tea-hint"></p>
+      </div>
+    </div>
+    <div class="note">
+      <p id="tea-note" aria-live="polite"></p>
+      <button class="next" data-next="shadow">下一步 · 看影子 →</button>
+    </div>
+  </section>
+
+  <section id="shadow" class="panel" role="tabpanel" aria-labelledby="tab-shadow" hidden>
+    <div class="layout">
+      <div class="stage">
+        <div class="stage-head">
+          <div class="legend"><span class="cyan">模板 a</span><span class="blue">输入 b</span><span class="gold">影子</span></div>
+          <span class="small">拖动蓝色终点</span>
+        </div>
+        <canvas id="paper" class="plot" tabindex="0" aria-label="整张方格纸与两根箭头一起旋转。拖动蓝色终点或按方向键改变输入。"></canvas>
+        <div class="metrics">
+          <div class="metric"><span>模板长</span><output class="cyan" id="length-a"></output></div>
+          <div class="metric"><span>输入长</span><output class="blue" id="length-b"></output></div>
+          <div class="metric"><span>夹角</span><output id="ab-angle"></output></div>
+          <div class="metric"><span>影子</span><output class="gold" id="projection"></output></div>
+          <div class="metric"><span>点积</span><output class="gold" id="dot"></output></div>
+        </div>
+      </div>
+      <div class="card shadow-controls">
+        <div class="row">
+          <h2>贴地模板 a</h2>
+          <div class="switch" id="templates" role="group" aria-label="模板长度">
+            <button data-length="1">[1, 0]</button><button data-length="3">[3, 0]</button>
+          </div>
+        </div>
+        <div class="choices" id="inputs" role="group" aria-label="输入箭头 b">
+          <button data-input="slant">斜右上 <span class="num">[4, 3]</span></button>
+          <button data-input="up">竖直 90° <span class="num">[0, 5]</span></button>
+          <button data-input="back">反方向 <span class="num">[-3, 2]</span></button>
+        </div>
+        <div>
+          <div id="ground-eq"></div>
+          <p class="caption" id="ground-note"></p>
+        </div>
+        <div class="rule">
+          <div class="control">
+            <label for="rotation">旋转整张纸 θ<output id="degrees"></output></label>
+            <input type="range" id="rotation" min="0" max="360" step="0.01" value="0">
+          </div>
+          <div class="spin">
+            <button id="flat">0°</button>
+            <button id="example" title="用长度 3 的模板和 [4, 3] 演示精确旋转">36.87° 整洁样例</button>
+            <button class="primary" id="play" aria-pressed="false">播放旋转</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="work">
+      <div>
+        <p class="small">在屏幕上重新读坐标</p>
+        <div id="rot-a" class="num cyan"></div>
+        <div id="rot-b" class="num blue"></div>
+      </div>
+      <div>
+        <p class="small" id="precision">新坐标对应相乘，再相加</p>
+        <div class="num" id="rotation-eq"></div>
+        <div class="num" id="rotation-sum"></div>
+      </div>
+      <div>
+        <p class="small">模板长度 × 影子 = 点积</p>
+        <div class="num" id="shadow-eq"></div>
+      </div>
+    </div>
+    <div class="note">
+      <p><strong>斜着的模板也能转回水平。</strong> 两根箭头一起转，坐标会变，长度、夹角、影子和点积都不变。</p>
+      <button class="next" data-next="pixels">下一步 · 推亮像素 →</button>
+    </div>
+  </section>
+
+  <section id="pixels" class="panel" role="tabpanel" aria-labelledby="tab-pixels" hidden>
+    <div class="choices" id="patterns" role="group" aria-label="九格亮度预设">
+      <button data-pattern="right50">右列 50</button>
+      <button data-pattern="right100">右列 100（整体翻倍）</button>
+      <button data-pattern="top">上边一排亮</button>
+      <button data-pattern="left">左边一列亮</button>
+    </div>
+    <div class="layout">
+      <div class="stage">
+        <div class="stage-head">
+          <h2>9 格像素 = 9 个推子</h2><span class="small">按行展开，每个推子就是一维</span>
+        </div>
+        <div class="mix-content">
+          <div class="mixer">
+            <div class="pixel-wrap">
+              <h3>3 × 3 像素</h3>
+              <div class="pixel-summary">
+                <span>上下拖动推子 ↓</span>
+                <span class="row">点积 <b id="quick-score" class="num gold"></b></span>
+                <span class="row">长度 <b id="quick-size" class="num cyan"></b></span>
+                <span class="row">夹角 <b id="quick-angle" class="num"></b></span>
+              </div>
+              <div class="patch" id="patch" role="group" aria-label="像素亮度，点击切换明暗"></div>
+            </div>
+            <span aria-hidden="true" class="unfold">→</span>
+            <div class="channels" id="channels" role="group" aria-label="9 个亮度推子、对应的模板数字和乘积"></div>
+          </div>
+          <div class="control rule">
+            <label for="mix-scale">9 个推子同比例缩放<output id="mix-scale-out"></output></label>
+            <input id="mix-scale" type="range" min="0.5" max="2" step="0.1" value="1">
+            <div class="ends"><span>0.5×</span><span>2.0×</span></div>
+          </div>
+        </div>
+        <div class="row mix-foot">
+          <div>
+            <p class="caption">竖边模板每排都是 <b class="num">[-1, 0, +1]</b>，右列减左列</p>
+            <div id="ledger"></div>
+          </div>
+          <div class="row"><b>点积</b><output class="gold" id="mix-total"></output></div>
+        </div>
+      </div>
+      <div class="card dashboard">
+        <h2>9 维箭头仪表盘</h2>
+        <div>
+          <div class="row"><h3>长度 · 整体亮暗</h3><output class="cyan" id="mix-length"></output></div>
+          <div class="bar"><div id="power"></div></div>
+          <div class="comparison row">相当于右列 50 的长度<output id="mix-times"></output></div>
+        </div>
+        <div class="rule dial">
+          <h3>方向 · 与竖边模板的夹角</h3>
+          <canvas id="meter" aria-hidden="true"></canvas>
+          <output id="mix-angle"></output>
+          <div class="comparison row">与右列 50 的夹角<output id="ref-angle"></output></div>
+        </div>
+        <p class="caption" id="mix-note" aria-live="polite"></p>
+      </div>
+    </div>
+    <div class="note" id="warning"><strong>9 维方向 = 9 个推子的高低配方，</strong><strong class="gold">绝不是图片里线条朝上朝下朝左朝右的方向</strong>。</div>
+  </section>
+</main>
+<script>
+(() => {
+  'use strict';
+
+  const cups = { medium:[3,2], large:[6,4], swap:[2,3] };
+  const inputs = { slant:[4,3], up:[0,5], back:[-3,2] };
+  const kernel = [-1,0,1, -1,0,1, -1,0,1];
+  const patches = {
+    right50: [0,0,50, 0,0,50, 0,0,50],
+    right100:[0,0,100, 0,0,100, 0,0,100],
+    top:     [100,100,100, 0,0,0, 0,0,0],
+    left:    [100,0,0, 100,0,0, 100,0,0]
+  };
+  const clamp = (n,min,max) => Math.max(min,Math.min(max,n));
+  const round = (n,digits=10) => Number(n.toFixed(digits));
+  const same = (a,b) => a.every((v,i) => Math.abs(v-b[i]) < 1e-9);
+  const scale = (v,k) => v.map(n => round(n*k));
+  const dot = (a,b) => a.reduce((s,v,i) => s+v*b[i],0);
+  const norm = v => Math.sqrt(dot(v,v));
+  function angle(a,b) {
+    const lengths = norm(a)*norm(b);
+    if (!lengths) return null;
+    const cos = clamp(dot(a,b)/lengths,-1,1);
+    return Math.acos(1-Math.abs(cos) < 1e-14 ? Math.sign(cos) : cos)*180/Math.PI;
+  }
+
+  // 36.87° 是显示值。示例采用 3、4、5 的精确比例，计算中不截断坐标。
+  function rotation(deg) {
+    const rad = deg*Math.PI/180;
+    return deg===36.87 ? [4/5,3/5] : [Math.cos(rad),Math.sin(rad)];
+  }
+  function rotate([x,y],[c,s]) { return [x*c-y*s,x*s+y*c]; }
+  function onPaper(length,b,degrees) {
+    const basis = rotation(degrees);
+    const a1 = rotate([length,0],basis), b1 = rotate(b,basis);
+    const terms = a1.map((v,i) => v*b1[i]);
+    const total = round(terms[0]+terms[1]);
+    return {basis,a1,b1,terms,total,shadow:round(total/length),angle:angle(a1,b1)};
+  }
+  function mixValues(v) {
+    return {
+      terms:v.map((n,i)=>round(n*kernel[i])), total:round(dot(v,kernel)),
+      size:norm(v), angle:angle(v,kernel), reference:angle(v,patches.right50)
+    };
+  }
+
+  const $ = id => document.getElementById(id);
+  const all = selector => Array.from(document.querySelectorAll(selector));
+  const fixed = (n,digits=2) => round(n,digits).toFixed(digits);
+  const fmt = (n,digits=3) => String(round(n,digits));
+  const pair = (v,format=n=>fmt(n)) => '['+v.map(n=>format(n)).join(', ')+']';
+  const factor = (n,format=fmt) => Number(format(n))<0 ? '('+format(n)+')' : format(n);
+  const signed = n => (n>0?'+':'')+fmt(n);
+  const degreesText = a => a===null ? '无方向' : fixed(a)+'°';
+  const put = (id,text) => {
+    if ($(id).textContent!==text) $(id).textContent=text;
+  };
+  function setRange(el,value) {
+    el.value=value;
+    const span=Number(el.max)-Number(el.min);
+    el.style.setProperty('--fill',100*(Number(el.value)-Number(el.min))/span+'%');
+  }
+  function pressed(el,flag) { el.setAttribute('aria-pressed',String(flag)); }
+  function choose(selector,test) {
+    all(selector).forEach(button=>pressed(button,test(button.dataset)));
+  }
+  function ratio(x,y) {
+    if (!x && !y) return '—';
+    let a=Math.round(x*1000), b=Math.round(y*1000);
+    const gcd=(m,n)=>n ? gcd(n,m%n) : m;
+    const g=gcd(a,b);
+    return a/g+' ∶ '+b/g;
+  }
+
+  const colors = {
+    ink:'#edf5ff', muted:'#a4b8cc', cyan:'#71e1ce', gold:'#ffcf78', blue:'#79adff',
+    grid:'#1d324a', axis:'#6485a6', paper:'#0b1424'
+  };
+  const mono='Consolas, "Liberation Mono", monospace';
+  const sans='"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif';
+  function surface(id) {
+    const node=$(id), w=node.clientWidth, h=node.clientHeight;
+    const dpi=window.devicePixelRatio||1;
+    const cw=Math.round(w*dpi), ch=Math.round(h*dpi);
+    if (node.width!==cw || node.height!==ch) { node.width=cw; node.height=ch; }
+    const ctx=node.getContext('2d');
+    ctx.setTransform(cw/w,0,0,ch/h,0,0);
+    ctx.clearRect(0,0,w,h);
+    ctx.lineCap='round';
+    ctx.lineJoin='round';
+    return {ctx,w,h};
+  }
+  function path(ctx,points,color,width=1,dash=[]) {
+    ctx.beginPath();
+    points.forEach(([x,y],i)=>i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+    ctx.lineWidth=width; ctx.strokeStyle=color;
+    ctx.setLineDash(dash); ctx.stroke(); ctx.setLineDash([]);
+  }
+  function circle(ctx,[x,y],r,fill,stroke,width=1) {
+    ctx.beginPath(); ctx.arc(x,y,r,0,2*Math.PI);
+    if (fill) { ctx.fillStyle=fill; ctx.fill(); }
+    if (stroke) { ctx.lineWidth=width; ctx.strokeStyle=stroke; ctx.stroke(); }
+  }
+  function text(ctx,value,[x,y],color,size=14,align='center',family=sans,bold=500) {
+    ctx.font=bold+' '+size+'px '+family;
+    ctx.fillStyle=color; ctx.textAlign=align; ctx.textBaseline='middle';
+    ctx.fillText(value,x,y);
+  }
+  function arrow(ctx,[x,y],[u,v],color,width=4,head=14) {
+    const len=Math.hypot(u-x,v-y);
+    if (len<1) return;
+    const tip=Math.min(head,len*.55);
+    ctx.save(); ctx.translate(x,y); ctx.rotate(Math.atan2(v-y,u-x));
+    path(ctx,[[0,0],[len-tip*.65,0]],color,Math.min(width,len/3));
+    ctx.beginPath(); ctx.moveTo(len,0); ctx.lineTo(len-tip,-tip*.48);
+    ctx.lineTo(len-tip*.77,0); ctx.lineTo(len-tip,tip*.48); ctx.closePath();
+    ctx.fillStyle=color; ctx.fill(); ctx.restore();
+  }
+  function handle(ctx,p,color,active=true) {
+    circle(ctx,p,active?17:13,color+'18');
+    if (active) circle(ctx,p,12,null,color+'88',1.4);
+    circle(ctx,p,active?7:6,color,colors.paper,2);
+  }
+  // Pick a nearby label position that clears earlier labels and the drawing.
+  function annotations(w,h,points,segments=[],left=6) {
+    const boxes=[];
+    function clearance([x,y],box) {
+      return Math.hypot(Math.max(box.x-x,0,x-box.x-box.w),Math.max(box.y-y,0,y-box.y-box.h));
+    }
+    return (anchor,width,height,offsets)=>{
+      let best,low=Infinity;
+      for (const [i,[dx,dy]] of offsets.entries()) {
+        const x=clamp(anchor[0]+dx-width/2,left,w-width-6);
+        const y=clamp(anchor[1]+dy-height/2,6,h-height-6);
+        const b={x,y,w:width,h:height};
+        let cost=i+Math.hypot(x+width/2-anchor[0]-dx,y+height/2-anchor[1]-dy)*.08;
+        for (const box of boxes) {
+          if (x<box.x+box.w+3 && x+width+3>box.x && y<box.y+box.h+3 && y+height+3>box.y) cost+=10000;
+        }
+        for (const p of points) cost+=Math.max(0,15-clearance(p,b))*40;
+        for (const [p,q] of segments) {
+          for(let k=1;k<=20;k++) {
+            if (clearance([p[0]+(q[0]-p[0])*k/21,p[1]+(q[1]-p[1])*k/21],b)<4) cost+=15;
+          }
+        }
+        if (cost<low) { best=b; low=cost; }
+      }
+      boxes.push(best);
+      return [best.x+width/2,best.y+height/2];
+    };
+  }
+  function badge(ctx,center,label,color,size=14) {
+    ctx.font='600 '+size+'px '+mono;
+    const w=ctx.measureText(label).width+15, h=size+12;
+    ctx.beginPath(); ctx.roundRect(center[0]-w/2,center[1]-h/2,w,h,6);
+    ctx.fillStyle='#0c1c31f7'; ctx.fill();
+    ctx.lineWidth=1; ctx.strokeStyle=color+'66'; ctx.stroke();
+    text(ctx,label,center,color,size,'center',mono,600);
+  }
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let current='tea';
+  let tea, paper, mix;
+  let teaMap, paperMap, drawing=0, spinning=0, fading=0;
+
+  // The two short video cues share an easing curve. Sliders always respond directly.
+  function ease(t) {
+    const k=clamp(t,0,1);
+    return k*k*(3-2*k);
+  }
+
+  // Reserve room for the entire scaling gesture, so the grid stays still.
+  function fitTeaScale() {
+    tea.xmax=Math.max(8,Math.ceil(tea.base[0]*2.5));
+    tea.ymax=Math.max(5,Math.ceil(tea.base[1]*2.5));
+  }
+  function setCup(key) {
+    const large=key==='large';
+    tea={base:large?cups.medium:cups[key], k:large?2:1, arrows:true, xmax:8, ymax:5};
+  }
+  function editCup(v) {
+    tea.base=v; tea.k=1;
+    renderTea();
+  }
+  function renderTea() {
+    const v=scale(tea.base,tea.k), [x,y]=v;
+    const length=norm(v), multiple=length/norm(cups.medium), a=angle(v,cups.medium);
+    put('recipe',pair(v));
+    put('ratio',ratio(...tea.base));
+    put('tea-length',fixed(length));
+    put('cup-times',fmt(multiple,2)+'×');
+    put('tea-angle',degreesText(a));
+    put('tea-x-out',fmt(x)+' 份'); put('tea-y-out',fmt(y)+' 份');
+    put('tea-scale-out',fmt(tea.k,2)+'×');
+    put('tea-base','1× = '+pair(tea.base));
+    for (const [id,n,limit] of [['tea-x',x,tea.xmax],['tea-y',y,tea.ymax]]) {
+      const el=$(id);
+      el.max=limit;
+      el.step=round(n,1)===n ? '0.1' : 'any';
+      setRange(el,n);
+    }
+    setRange($('tea-scale'),tea.k);
+    choose('#views button',d=>tea.arrows===(d.view==='arrows'));
+    choose('#cups button',d=>same(cups[d.cup],v));
+    put('tea-hint',!length ? '茶和奶都是 0，箭头缩成了一个点。加一点茶或奶试试。' :
+      '以 '+pair(tea.base)+' 为一杯，茶和奶都乘 '+fmt(tea.k,2)+'。拉动这个滑块，只改长度，方向不变。');
+    let note;
+    if (!length) note='<strong>还在原点。</strong> 长度是 0，就没有方向，也量不出夹角。';
+    else if (!tea.arrows) note='<strong>两个数就是两步路。</strong> 向右走 '+fmt(x)+' 格，再向上走 '+fmt(y)+' 格。试试从原点拉线，两杯的配方一样吗？';
+    else if (a===0) note='<strong>'+(same(v,cups.medium)?'两个箭头完全重合。':'两根箭头在同一条射线上。')+'</strong> 茶奶比都是 3 ∶ 2，夹角是 0°，这杯的箭头长度是中杯的 '+fmt(multiple,2)+' 倍。';
+    else note='<strong>配方一改，方向就变了。</strong> 箭头比中杯向'+(3*y>2*x?'上':'下')+'偏了 '+degreesText(a)+'。'+(same(v,cups.swap)?'茶和奶互换了份数，长度却一样。':'方向记住比例，长度记住整体大小。');
+    $('tea-note').innerHTML=note;
+    drawTea();
+  }
+  function changeView(arrows) {
+    cancelAnimationFrame(drawing);
+    const was=tea.arrows;
+    tea.arrows=arrows;
+    renderTea();
+    if (was===arrows || reduced.matches) return;
+    const start=performance.now();
+    function frame(now) {
+      const t=clamp((now-start)/530,0,1);
+      drawTea(arrows?1-(1-t)**3:(1-t)**3);
+      if (t<1) drawing=requestAnimationFrame(frame);
+    }
+    frame(start);
+  }
+
+  // A small illustration stays next to each pair of numbers, clear of the endpoint.
+  function drawCup(ctx,x,y,size,color,milk) {
+    ctx.save();
+    ctx.translate(x,y); ctx.scale(size,size);
+    path(ctx,[[2,-14],[8,-36]],'#122338',7);
+    path(ctx,[[2,-14],[8,-36]],color,4);
+    path(ctx,[[6,-30],[8,-29]],'#fffa',2);
+    ctx.beginPath();
+    ctx.moveTo(-17,-15); ctx.lineTo(-13,23);
+    ctx.quadraticCurveTo(-13,27,-8,27); ctx.lineTo(8,27);
+    ctx.quadraticCurveTo(13,27,13,23); ctx.lineTo(17,-15);
+    ctx.closePath();
+    ctx.save(); ctx.clip();
+    const cream=ctx.createLinearGradient(-17,0,17,0);
+    cream.addColorStop(0,'#ffe1b1'); cream.addColorStop(.65,'#fff3d6'); cream.addColorStop(1,'#efd099');
+    ctx.fillStyle=cream; ctx.fillRect(-18,-17,36,46);
+    const level=clamp(-15+42*milk,-15,27);
+    ctx.beginPath(); ctx.moveTo(-18,level);
+    ctx.bezierCurveTo(-8,level-7,7,level+6,18,level-1);
+    ctx.lineTo(18,30); ctx.lineTo(-18,30); ctx.closePath();
+    const amber=ctx.createLinearGradient(0,-14,0,27);
+    amber.addColorStop(0,'#fbc678'); amber.addColorStop(1,'#b26736');
+    ctx.fillStyle=amber; ctx.fill();
+    for (const p of [[-8,21],[0,20],[8,21],[-5,14],[5,13],[-9,8],[10,6]]) {
+      circle(ctx,p,3,'#362139');
+      circle(ctx,[p[0]-.7,p[1]-1],.8,'#a77966');
+    }
+    path(ctx,[[-12,-10],[-10,9]],'#ffffff90',2.8);
+    ctx.restore();
+    path(ctx,[[-17,-15],[-13,24],[-10,27],[10,27],[13,24],[17,-15]],color,1.7);
+    ctx.beginPath(); ctx.roundRect(-20,-20,40,6,2);
+    ctx.fillStyle=color; ctx.fill(); ctx.restore();
+  }
+  function drawTea(progress=tea.arrows?1:0) {
+    const {ctx,w,h}=surface('graph');
+    const small=w<500, v=scale(tea.base,tea.k);
+    const {xmax,ymax}=tea;
+    const unit=Math.min((w-(small?65:88))/xmax,(h-58)/ymax);
+    const ox=Math.round(clamp((w-unit*xmax)*.38,34,90))+.5, oy=h-35.5;
+    const point=([x,y])=>[ox+x*unit,oy-y*unit];
+    const o=[ox,oy], mid=point(cups.medium), end=point(v);
+    teaMap={ox,oy,unit,xmax,ymax,end};
+    const stride=Math.max(1,Math.ceil(23/unit));
+    for(let x=0;ox+x*unit<w;x+=stride) {
+      const px=Math.round(ox+x*unit)+.5;
+      path(ctx,[[px,0],[px,oy]],colors.grid);
+      if (px<w-40) text(ctx,String(x),[px,oy+19],colors.muted,12,'center',mono);
+    }
+    for(let y=stride;oy-y*unit>0;y+=stride) {
+      const py=Math.round(oy-y*unit)+.5;
+      path(ctx,[[ox,py],[w,py]],colors.grid);
+      if (py>14) text(ctx,String(y),[ox-21,py],colors.muted,12,'center',mono);
+    }
+    arrow(ctx,[ox,oy],[w-11,oy],colors.axis,1.6,9);
+    arrow(ctx,[ox,oy],[ox,8],colors.axis,1.6,9);
+    text(ctx,'茶 x',[w-10,oy+16],colors.muted,13,'right');
+    text(ctx,'奶 y',[ox+12,16],colors.muted,13,'left');
+    const gap=Math.hypot(mid[0]-end[0],mid[1]-end[1]);
+    const sameLine=angle(v,cups.medium)===0;
+    if (progress>0) {
+      const m=point(scale(cups.medium,progress)), n=point(scale(v,progress));
+      const big=norm(v)>=norm(cups.medium);
+      if (big) {
+        arrow(ctx,o,n,colors.gold,sameLine?8:5,20);
+        arrow(ctx,o,m,colors.cyan,4,17);
+      } else {
+        arrow(ctx,o,m,colors.cyan,sameLine?8:4,17);
+        arrow(ctx,o,n,colors.gold,4,19);
+      }
+      if (!sameLine && norm(v)>0) {
+        const t1=-Math.atan2(2,3), t2=-Math.atan2(v[1],v[0]);
+        const r=Math.min(unit*norm(v)*.63,small?50:78);
+        ctx.beginPath(); ctx.moveTo(...o); ctx.arc(...o,r,t1,t2,t2<t1); ctx.closePath();
+        ctx.fillStyle='#79adff29'; ctx.fill();
+        ctx.beginPath(); ctx.arc(...o,r,t1,t2,t2<t1);
+        ctx.strokeStyle=colors.blue; ctx.lineWidth=2; ctx.stroke();
+      }
+    }
+    circle(ctx,o,4.5,colors.ink,colors.paper,1.5);
+    if (gap>12) handle(ctx,mid,colors.cyan,false);
+    else circle(ctx,mid,10,null,colors.cyan,3);
+    handle(ctx,end,colors.gold);
+    const place=annotations(w,oy-1,[o,mid,end,[ox+23,14]],[[o,mid],[o,end]],ox+8);
+    function label(p,name,value,color,active) {
+      const withCup=w>=335 && norm(value)>0, sz=small?13:16;
+      ctx.font='600 '+sz+'px '+mono;
+      const tw=Math.max(ctx.measureText(pair(value)).width,sz*3);
+      const cup=withCup?(small?33:active?55:46):0;
+      const bw=tw+cup+12, bh=withCup?(small?49:active?76:60):44;
+      const dx=bw/2+17, dy=bh/2+15;
+      const opts=[[dx,0],[-dx,0],[0,-dy],[0,dy],[dx,dy],[-dx,-dy],[-dx,dy],[dx,-dy],
+        [dx,-2*dy],[dx,2*dy],[2*dx,0],[-2*dx,0],[0,-2*dy],[0,2*dy]];
+      if (!active) opts.unshift([-dx,-dy*.65],[0,-dy]);
+      const [x,y]=place(p,bw,bh,opts);
+      if (withCup) drawCup(ctx,x-bw/2+cup/2,y+4,(active?1.1:.86)*(small ? .65 : 1),color,value[1]/(value[0]+value[1]));
+      const tx=x+cup/2;
+      ctx.save(); ctx.shadowColor=colors.paper; ctx.shadowBlur=5;
+      text(ctx,name,[tx,y-12],color,sz-1,'center',sans,650);
+      text(ctx,pair(value),[tx,y+11],color,sz,'center',mono,600);
+      ctx.restore();
+    }
+    label(end,same(v,cups.large)?'大杯':same(v,cups.swap)?'换配方':'这杯',v,colors.gold,true);
+    label(mid,'中杯',cups.medium,colors.cyan,false);
+  }
+
+  function renderShadow() {
+    const {length,b}=paper, [x,y]=b;
+    choose('#templates button',d=>Number(d.length)===length);
+    choose('#inputs button',d=>same(b,inputs[d.input]));
+    $('ground-eq').innerHTML='<span class="cyan">'+length+'×'+factor(x)+'</span> + <span class="blue">0×'+factor(y)+'</span> = <span class="gold">'+fmt(length*x)+'</span>';
+    let note;
+    if (!norm(b)) note='输入缩回原点，已经没有方向。影子和点积都是 0。';
+    else if (x===0) note='输入与模板垂直，水平方向一步也没走。<strong class="gold">影子缩成 0</strong>，点积也等于 0。';
+    else if (x<0) note='影子落在原点左边，和模板反向，所以影子记作 <strong class="gold">'+fmt(x)+'</strong>，点积也为负。';
+    else note='竖直的 <strong class="blue">'+fmt(y)+' 乘了 0</strong>，不计入。'+(length===1?'太阳从正上方照下来，水平的 <strong class="gold">'+fmt(x)+' 就是地上的影子</strong>。':'<strong class="gold">'+fmt(length*x)+' = 长度 '+length+' × 影子 '+fmt(x)+'</strong>。模板拉长，影子没变。');
+    $('ground-note').innerHTML=note;
+    $('shadow-eq').innerHTML=length+' × '+factor(x)+' = <span class="gold answer">'+fmt(length*x)+'</span>';
+    renderRotation();
+  }
+  function renderRotation() {
+    const {length,b,theta}=paper;
+    const view=onPaper(length,b,theta);
+    const {a1,b1,shadow,total,terms}=view;
+    put('length-a',fmt(norm(a1),1)); put('length-b',fmt(norm(b1),2));
+    put('ab-angle',degreesText(view.angle));
+    put('projection',fmt(shadow)); put('dot',fmt(total));
+    put('degrees',fmt(theta,2)+'°');
+    setRange($('rotation'),theta);
+    pressed($('flat'),theta===0);
+    pressed($('example'),theta===36.87 && length===3 && same(b,inputs.slant));
+    pressed($('play'),!!spinning);
+    put('play',spinning?'暂停旋转':'播放旋转');
+
+    put('rot-a',"a' = "+pair(a1,fixed)); put('rot-b',"b' = "+pair(b1,fixed));
+    const precise=[...a1,...b1,...terms].every(t=>Math.abs(t-round(t,2))<1e-9);
+    put('precision',precise?'新坐标对应相乘，再相加':'显示到小数点后两位，按原值计算');
+    const multiply=i=>fixed(a1[i])+'×'+factor(b1[i],fixed);
+    put('rotation-eq',multiply(0)+' + '+multiply(1));
+    $('rotation-sum').innerHTML='= '+fixed(terms[0])+' + '+factor(terms[1],fixed)+' = <span class="gold">'+fixed(total)+'</span>';
+    drawPaper(view);
+  }
+  function stopRotation() {
+    cancelAnimationFrame(spinning);
+    spinning=0;
+    pressed($('play'),false); put('play','播放旋转');
+  }
+  function showExample() {
+    stopRotation();
+    const start=paper.theta;
+    paper={length:3,b:inputs.slant,theta:start};
+    renderShadow();
+    if (reduced.matches || start===36.87) { turn(36.87); return; }
+    const then=performance.now();
+    // Take the shorter arc. Finish on the exact sample, even across 360°.
+    const delta=(36.87-start+540)%360-180;
+    function tick(now) {
+      const k=ease((now-then)/780);
+      if (k===1) { turn(36.87); return; }
+      paper.theta=(start+k*delta+360)%360;
+      renderRotation();
+      spinning=requestAnimationFrame(tick);
+    }
+    spinning=requestAnimationFrame(tick);
+  }
+  function playRotation() {
+    if (spinning) { stopRotation(); return; }
+    let previous=performance.now();
+    function tick(now) {
+      const step=Math.min(80,Math.max(0,now-previous));
+      previous=now;
+      paper.theta=(paper.theta + step*(reduced.matches ? .012 : .025))%360;
+      renderRotation();
+      spinning=requestAnimationFrame(tick);
+    }
+    spinning=requestAnimationFrame(tick);
+    renderRotation();
+  }
+
+  function drawPaper(view=onPaper(paper.length,paper.b,paper.theta)) {
+    const {ctx,w,h}=surface('paper');
+    const {basis,a1,b1,shadow}=view, [c,s]=basis;
+    const [x,y]=paper.b;
+    const ox=w/2, oy=h/2, o=[ox,oy];
+    const unit=(Math.min(h,w)/2-23)/Math.max(5,norm(paper.b));
+    const toScreen=([x,y])=>[ox+unit*x,oy-unit*y];
+    const local=(x,y)=>toScreen(rotate([x,y],basis));
+    const a=toScreen(a1), b=toScreen(b1), foot=local(x,0);
+    paperMap={ox,oy,unit,c,s,end:b};
+    const span=Math.ceil(Math.hypot(w,h)/unit);
+    const direction=y<0?-1:1;
+    // Everything on the paper uses the same two basis vectors, including the light.
+    for(let i=-span;i<=span;i++) {
+      path(ctx,[local(i,-span),local(i,span)],i===0?'#395571':colors.grid,i===0?1.5:1);
+      path(ctx,[local(-span,i),local(span,i)],colors.grid);
+    }
+    if (Math.abs(s)>.02) {
+      path(ctx,[[0,oy],[w,oy]],'#6082a478',1,[4,6]);
+      path(ctx,[[ox,0],[ox,h]],'#6082a478',1,[4,6]);
+    }
+    path(ctx,[local(-span,0),local(span,0)],colors.axis,2);
+    for (let i=-span;i<=span;i++) path(ctx,[local(i,-.11),local(i,.11)],colors.axis,1.3);
+    ctx.beginPath(); ctx.moveTo(...o); ctx.lineTo(...b); ctx.lineTo(...foot); ctx.closePath();
+    ctx.fillStyle='#79adff14'; ctx.fill();
+    if (Math.abs(y)>.6 && Math.abs(x)>1) {
+      // Parallel rays show which way the projection falls.
+      for (let i=1;i<=3;i++) {
+        const k=i*.23, start=y*k-direction*.22;
+        if (Math.abs(start)>.67) arrow(ctx,local(x*k,start),local(x*k,direction*.21),'#ffcf7899',1.5,7);
+      }
+    }
+    const arcRadius=Math.min(34,unit*.96,norm(b1)*unit*.52);
+    if (arcRadius && view.angle>4) {
+      const start=-Math.atan2(s,c), end=start-Math.atan2(y,x);
+      ctx.beginPath(); ctx.arc(...o,arcRadius,start,end,end<start);
+      ctx.strokeStyle=colors.muted; ctx.lineWidth=1.7; ctx.stroke();
+    }
+    if (Math.abs(y)>.05) {
+      path(ctx,[b,foot],colors.gold,1.8,[5,5]);
+      if (Math.abs(y)>.6 && (Math.abs(x)>.6 || !x)) {
+        const r=Math.min(.36,11/unit), side=x>0?-r:r;
+        path(ctx,[local(x+side,0),local(x+side,r*direction),local(x,r*direction)],colors.gold,1.4);
+      }
+    }
+    if (x) {
+      path(ctx,[o,foot],colors.gold+'24',21);
+      path(ctx,[o,foot],colors.gold,13);
+      circle(ctx,foot,5,colors.gold);
+    } else circle(ctx,o,10,colors.gold+'33',colors.gold,2);
+    arrow(ctx,o,a,colors.paper,8,Math.min(21,paper.length*unit*.55));
+    arrow(ctx,o,a,colors.cyan,4.8,Math.min(16,paper.length*unit*.5));
+    arrow(ctx,o,b,colors.blue,4.2,20);
+    circle(ctx,o,4.5,colors.ink,colors.paper,1.5);
+    handle(ctx,b,colors.blue);
+    const small=w<500, font=small?13:14;
+    const anchors=[a,b,o,foot];
+    if (Math.abs(y)>.5) {
+      const u=Math.abs(x)>2 ? x*.4 : x>=0 ? -2 : 2;
+      const sun=local(u,direction*Math.sqrt(4.85**2-u**2));
+      anchors.push(sun);
+      ctx.save(); ctx.translate(...sun); ctx.rotate(-Math.atan2(s,c));
+      circle(ctx,[0,0],17,colors.gold+'12');
+      circle(ctx,[0,0],8,colors.gold);
+      for (let i=0;i<8;i++) {
+        ctx.rotate(Math.PI/4);
+        path(ctx,[[0,12],[0,16]],colors.gold,2);
+      }
+      ctx.restore();
+    }
+    const place=annotations(w,h,anchors,[[o,a],[o,b],[b,foot],[o,foot]]);
+    const offset=(dx,dy)=>[c*dx-s*dy,-s*dx-c*dy];
+    function mark(p,label,color,preferred) {
+      const width=label.length*font*.62+17;
+      const dx=width/2+19;
+      const center=place(p,width,font+13,[...preferred,[dx,0],[-dx,0],[0,-34],[0,34],
+        [dx,-33],[-dx,-33],[dx,33],[-dx,33],[0,-65],[0,65],[-dx,65],[dx,65]]);
+      badge(ctx,center,label,color,font);
+    }
+    mark(b,small?'b':'b '+pair(b1,n=>fmt(n,2)),colors.blue,[offset(0,35*direction)]);
+    mark(a,'a',colors.cyan,[offset(0,-34*direction),offset(30,0)]);
+    const position=Math.abs(x)<2.4?foot:local(x*.68,0);
+    mark(position,'影子 '+fmt(shadow),colors.gold,[offset(0,-37*direction),offset(0,-66*direction)]);
+  }
+
+  // Each column is a real range input. Pixel, fader, weight and contribution share its index.
+  const channels=kernel.map((weight,i)=>{
+    const key='p'+(i+1);
+    const pixel=document.createElement('button');
+    pixel.className='pixel';
+    pixel.innerHTML='<small>'+key+'</small><span></span>';
+    $('patch').append(pixel);
+    const channel=document.createElement('div');
+    channel.className='channel';
+    channel.innerHTML='<label for="'+key+'">'+key+'</label>'+
+      '<div class="fader"><input type="range" class="vertical" id="'+key+'" min="0" max="200" step="1" aria-label="'+key+' 亮度" aria-orientation="vertical"></div>'+
+      '<output for="'+key+'"></output><span class="weight">×'+signed(weight)+'</span><span class="product"></span>';
+    $('channels').append(channel);
+    const input=$(key);
+    const link=on=>{
+      for (const el of [pixel,channel]) el.classList.toggle('linked',on);
+    };
+    for (const el of [pixel,channel]) {
+      el.addEventListener('pointerenter',()=>link(true));
+      el.addEventListener('pointerleave',()=>link(false));
+      el.addEventListener('focusin',()=>link(true));
+      el.addEventListener('focusout',()=>link(false));
+    }
+    pixel.addEventListener('click',()=>editPixel(i,Number(input.value)?0:100));
+    input.addEventListener('input',()=>editPixel(i,Math.round(Number(input.value))));
+    return {pixel,input,level:channel.querySelector('output'),product:channel.querySelector('.product')};
+  });
+  function selectPattern(key) {
+    cancelAnimationFrame(fading);
+    mix={base:patches[key],k:1,limit:200};
+  }
+  function showPattern(key) {
+    const start=channels.map(({input})=>Number(input.value));
+    selectPattern(key);
+    const end=mix.base;
+    if (reduced.matches || same(start,end) || start.some(n=>n>mix.limit)) { renderMix(); return; }
+    const then=performance.now();
+    function tick(now) {
+      const k=ease((now-then)/420);
+      if (k===1) { renderMix(); return; }
+      const v=end.map((n,i)=>Math.round(start[i]+k*(n-start[i])));
+      renderMix(v);
+      fading=requestAnimationFrame(tick);
+    }
+    fading=requestAnimationFrame(tick);
+  }
+  function editPixel(i,value) {
+    // Take a new snapshot after an individual edit. Future scaling never compounds.
+    cancelAnimationFrame(fading);
+    const v=channels.map(({input})=>Number(input.value));
+    v[i]=value;
+    mix.base=v; mix.k=1;
+    renderMix();
+  }
+  function renderMix(frame) {
+    const target=scale(mix.base,mix.k);
+    const v=frame || target;
+    const data=mixValues(v);
+    const {terms,total,size,angle:a,reference}=data;
+    const times=size/norm(patches.right50);
+    choose('#patterns button',d=>same(target,patches[d.pattern]));
+    setRange($('mix-scale'),mix.k);
+    put('mix-scale-out',fixed(mix.k,1)+'×');
+    channels.forEach(({pixel,input,level,product},i)=>{
+      const n=v[i];
+      const intensity=Math.min(1,n/mix.limit);
+      const light=Math.round(17+235*Math.sqrt(intensity));
+      pixel.style.backgroundColor='rgb('+light+','+(light+2)+','+(light+3)+')';
+      pixel.style.color=light>121?'#06152a':colors.ink;
+      pixel.lastElementChild.textContent=fmt(n);
+      pixel.setAttribute('aria-label',input.id+' 亮度 '+fmt(n)+'，点击切换明暗');
+      input.max=mix.limit;
+      input.step=Number.isInteger(n)?1:'any';
+      setRange(input,n);
+      level.textContent=fmt(n);
+      product.textContent=signed(terms[i]);
+      for (const el of [level,product,pixel.lastElementChild]) {
+        const digits=el.textContent.length;
+        el.classList.toggle('long',digits>4);
+        el.style.setProperty('--digits',digits);
+      }
+      product.dataset.sign=Math.sign(terms[i]);
+    });
+    const nonzero=terms.filter(n=>n!==0);
+    put('ledger',nonzero.length?nonzero.map((n,i)=>i?factor(n):fmt(n)).join(' + '):'9 项都是 0');
+    put('mix-total',signed(total));
+    put('mix-length',fixed(size,1));
+    put('quick-score',signed(total)); put('quick-size',fixed(size,1));
+    put('quick-angle',degreesText(a)); put('mix-angle',degreesText(a));
+    put('mix-times',fmt(times,2)+'×');
+    $('power').style.width=100*size/(mix.limit*3)+'%';
+    put('ref-angle',degreesText(reference));
+    let note;
+    if (!size) note='九格全暗，长度是 0。没有方向，也就没有夹角。';
+    else if (reference===0) note=times===2?'右列从 50 到 100，长度和点积都翻倍。方向没变，两组推子的夹角是 0°。':
+      '只有右列的三个推子一样高，其余都是 0。把它们一起推高，45° 会变吗？';
+    else if (!total) note=(same(v,patches.top)?'上排的 -100 和 +100 正好抵消。':'左右两列的亮度总和相等。')+'就像 [0, 5] 垂直于 [1, 0]，影子缩成 0。';
+    else if (total<0) note='左列更亮。夹角超过 90°，影子倒向模板的反方向，所以得负分。';
+    else note='右列更亮。夹角小于 90°，影子顺着模板方向，所以得正分。';
+    put('mix-note',note);
+    drawMeter(a);
+  }
+  function drawMeter(a) {
+    const {ctx,w,h}=surface('meter');
+    const r=Math.min(w/2-40,h-38), x=w/2, y=r+28;
+    const pos=(deg,len)=>[x+len*Math.cos(deg*Math.PI/180),y-len*Math.sin(deg*Math.PI/180)];
+    function arc(deg,color) {
+      ctx.beginPath(); ctx.arc(x,y,r,0,-deg*Math.PI/180,true);
+      ctx.strokeStyle=color; ctx.lineWidth=8; ctx.stroke();
+    }
+    arc(180,'#284562');
+    const color=a>90?colors.blue:a===90?colors.ink:colors.gold;
+    if (a!==null) arc(a,color);
+    for(let i=0;i<=180;i+=15) {
+      path(ctx,[pos(i,r-9),pos(i,r-(i%45?12:17))],colors.axis,i%45?1:2);
+    }
+    for(const i of [0,90,180]) text(ctx,i+'°',pos(i,r+(i===90?17:23)),colors.muted,12,'center',mono);
+    if (a!==null) {
+      arrow(ctx,[x,y],pos(a,r-12),color,3,10);
+      circle(ctx,pos(a,r),6.5,color,colors.paper,2);
+    }
+    circle(ctx,[x,y],5,colors.ink,colors.paper,1);
+    $('mix-angle').style.color=a===null?colors.muted:color;
+  }
+
+  // Convert the pointer back into paper coordinates even when both axes are tilted.
+  function dragEndpoint(id,getMap,change,nudge) {
+    const canvas=$(id);
+    let pointer=null, offset;
+    const local=e=>{
+      const r=canvas.getBoundingClientRect();
+      return [e.clientX-r.left,e.clientY-r.top];
+    };
+    function move(e) {
+      if (pointer!==e.pointerId) return;
+      const [px,py]=local(e), {ox,oy,unit,c=1,s=0}=getMap();
+      const dx=(px-offset[0]-ox)/unit, dy=(oy-py+offset[1])/unit;
+      change([c*dx+s*dy,-s*dx+c*dy]);
+    }
+    canvas.addEventListener('pointerdown',e=>{
+      if (e.button!==0 || pointer!==null) return;
+      stopRotation(); cancelAnimationFrame(drawing);
+      pointer=e.pointerId;
+      canvas.setPointerCapture(pointer);
+      canvas.classList.add('dragging');
+      const p=local(e), {end}=getMap();
+      offset=[p[0]-end[0],p[1]-end[1]];
+      if (Math.hypot(...offset)>21) { offset=[0,0]; move(e); }
+    });
+    canvas.addEventListener('pointermove',move);
+    canvas.addEventListener('lostpointercapture',()=>{
+      pointer=null;
+      canvas.classList.remove('dragging');
+    });
+    canvas.addEventListener('keydown',e=>{
+      const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];
+      if (!delta) return;
+      e.preventDefault();
+      stopRotation(); cancelAnimationFrame(drawing);
+      nudge(scale(delta,e.shiftKey?1:.1));
+    });
+  }
+  function moveCup(v) {
+    editCup(v.map((n,i)=>round(clamp(n,0,i?teaMap.ymax:teaMap.xmax),1)));
+  }
+  function moveInput(v) {
+    paper.b=v.map(n=>round(clamp(n,-5,5),1));
+    renderShadow();
+  }
+  dragEndpoint('graph',()=>teaMap,moveCup,delta=>moveCup(scale(tea.base,tea.k).map((n,i)=>n+delta[i])));
+  dragEndpoint('paper',()=>paperMap,moveInput,delta=>moveInput(paper.b.map((n,i)=>n+delta[i])));
+  function bind(group,fn) {
+    all('#'+group+' button').forEach(el=>el.addEventListener('click',()=>fn(el.dataset)));
+  }
+  bind('views',d=>changeView(d.view==='arrows'));
+  bind('cups',d=>{
+    cancelAnimationFrame(drawing);
+    const was=tea.arrows;
+    setCup(d.cup); tea.arrows=was;
+    changeView(true);
+  });
+  ['tea-x','tea-y'].forEach((id,i)=>{
+    $(id).addEventListener('input',e=>{
+      cancelAnimationFrame(drawing);
+      const v=scale(tea.base,tea.k);
+      v[i]=round(Number(e.target.value),1);
+      editCup(v);
+    });
+  });
+  $('tea-scale').addEventListener('input',e=>{
+    cancelAnimationFrame(drawing);
+    fitTeaScale();
+    tea.k=Number(e.target.value); tea.arrows=true;
+    renderTea();
+  });
+  bind('templates',d=>{
+    stopRotation(); paper.length=Number(d.length);
+    renderShadow();
+  });
+  bind('inputs',d=>{
+    stopRotation(); paper.b=inputs[d.input];
+    renderShadow();
+  });
+  function turn(theta) {
+    stopRotation(); paper.theta=theta; renderRotation();
+  }
+  $('flat').addEventListener('click',()=>turn(0));
+  $('rotation').addEventListener('input',e=>turn(Number(e.target.value)));
+  $('example').addEventListener('click',showExample);
+  $('play').addEventListener('click',playRotation);
+  bind('patterns',d=>showPattern(d.pattern));
+  $('mix-scale').addEventListener('input',e=>{
+    cancelAnimationFrame(fading);
+    mix.k=Number(e.target.value);
+    // Leave room to double a hand-edited patch, without clipping any channel.
+    mix.limit=Math.max(200,Math.ceil(2*Math.max(...mix.base)));
+    renderMix();
+  });
+  const tabs=all('.tab');
+  function render() {
+    if (current==='tea') renderTea();
+    if (current==='shadow') renderShadow();
+    if (current==='pixels') renderMix();
+  }
+  function reset() {
+    stopRotation(); cancelAnimationFrame(drawing);
+    if (current==='tea') { setCup('large'); tea.arrows=false; }
+    if (current==='shadow') paper={length:1,b:inputs.slant,theta:0};
+    if (current==='pixels') selectPattern('right50');
+    render();
+  }
+  function selectTab(id) {
+    stopRotation(); cancelAnimationFrame(drawing); cancelAnimationFrame(fading);
+    current=id;
+    for (const tab of tabs) {
+      const name=tab.getAttribute('aria-controls');
+      const active=name===id;
+      tab.setAttribute('aria-selected',String(active));
+      tab.tabIndex=active?0:-1;
+      $(name).hidden=!active;
+    }
+    if ((id==='shadow' && !paper) || (id==='pixels' && !mix)) reset();
+    else render();
+  }
+  tabs.forEach((tab,i)=>{
+    tab.addEventListener('click',()=>selectTab(tab.getAttribute('aria-controls')));
+    tab.addEventListener('keydown',e=>{
+      const next={ArrowLeft:(i+2)%3,ArrowRight:(i+1)%3,Home:0,End:2}[e.key];
+      if (next===undefined) return;
+      e.preventDefault();
+      tabs[next].focus(); tabs[next].click();
+    });
+  });
+  all('.next').forEach(btn=>btn.addEventListener('click',()=>{
+    selectTab(btn.dataset.next);
+    $('tab-'+current).focus({preventScroll:true});
+    window.scrollTo(0,0);
+  }));
+  $('reset').addEventListener('click',reset);
+  document.addEventListener('visibilitychange',()=>{ if (document.hidden) stopRotation(); });
+  const observer=new ResizeObserver(entries=>{
+    for (const {target} of entries) {
+      if (!target.clientWidth) continue;
+      if (target.id==='graph') drawTea();
+      if (target.id==='paper') drawPaper();
+      if (target.id==='meter') drawMeter(angle(scale(mix.base,mix.k),kernel));
+    }
+  });
+  reset();
+  all('canvas').forEach(canvas=>observer.observe(canvas));
+})();
+</script>
+</body>
+</html>
