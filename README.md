@@ -9,7 +9,8 @@
    - 2D 平面版：`digit-window.html`
    - 3D 立体版：`digit-window-3d.html`（28×28 立体笔画浮雕 + 悬浮 3×3 金色扫描棱镜 + 26×26 正上负下特征地形）
 3. **第 07 期概念加餐（为什么能把一排数字画成箭头？）**
-   - 2D 三步拆解版：`numbers-to-arrows.html`（奶茶配方点→箭头、贴地 `[1, 0]` 影子 + 方格纸旋转 `36.87°` 不变性、调音台 9 个亮度推子）
+   - 2D 平面版：`numbers-to-arrows.html`（奶茶配方点→箭头、贴地 `[1, 0]` 影子 + 方格纸旋转 `36.87°` 不变性、调音台 9 个亮度推子）
+   - 3D 立体版：`numbers-to-arrows-3d.html`（3D 配方 `[茶, 奶, 糖]` 射线、3D 零分玻璃墙 + 水平/俯仰三维刚体旋转、3×3 立体推子柱阵与 9 维方向仪表）
 4. **第 07 期正片配套（点积互动）**
    - 2D 平面版：`dot-product.html`
    - 3D 立体版：`dot-product-3d.html`（3D 空间箭头 + 零分墙 + 等分圆锥、3D 九格积木板、3D 购物高塔）
@@ -29,6 +30,7 @@
 - 第 05 期 · 滑动窗口（2D）：https://zhengpengde.vip/ai-lesson-demos/digit-window.html
 - 第 05 期 · 滑动窗口（3D）：https://zhengpengde.vip/ai-lesson-demos/digit-window-3d.html
 - 第 07 期加餐 · 数字变箭头（2D）：https://zhengpengde.vip/ai-lesson-demos/numbers-to-arrows.html
+- 第 07 期加餐 · 数字变箭头（3D）：https://zhengpengde.vip/ai-lesson-demos/numbers-to-arrows-3d.html
 - 第 07 期 · 点积原理（2D）：https://zhengpengde.vip/ai-lesson-demos/dot-product.html
 - 第 07 期 · 点积原理（3D）：https://zhengpengde.vip/ai-lesson-demos/dot-product-3d.html
 - 第 08 期 · 离散差分（2D）：https://zhengpengde.vip/ai-lesson-demos/discrete-difference.html

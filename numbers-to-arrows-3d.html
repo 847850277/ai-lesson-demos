@@ -1,0 +1,1597 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="AI 原理小课第 07 期番外。用立体奶茶配方、旋转的坐标架和 9 根亮度柱，亲手试出数字、方向和点积的关系。">
+<title>为什么能把一排数字画成箭头？ · 3D 立体版 · AI 原理小课 07 番外</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg:#06152a; --paper:#0b1424; --panel:#0c2038; --line:#26405c;
+  --ink:#edf5ff; --muted:#a4b8cc; --cyan:#71e1ce; --gold:#ffcf78; --blue:#79adff;
+  --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+}
+* { box-sizing:border-box }
+[hidden] { display:none!important }
+html { background:var(--bg) }
+body {
+  margin:0; color:var(--ink);
+  background:radial-gradient(ellipse at 82% 0%,#11314866,transparent 50%),var(--bg);
+  font:16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+  font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased;
+}
+button,input { font:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:manipulation }
+button {
+  min-width:0; min-height:44px; padding:8px 12px; color:#c4d4e5; border:1px solid var(--line);
+  border-radius:9px; background:#10263f; font-size:14px; line-height:1.4;
+  transition:background .15s,border-color .15s,color .15s;
+}
+@media (hover:hover) { button:hover { border-color:var(--cyan); color:var(--ink) } }
+button:active { background:#1b3955 }
+button:focus-visible,input:focus-visible,canvas:focus-visible { outline:3px solid var(--gold); outline-offset:3px }
+button[aria-pressed=true] { background:#71e1ce14; border-color:var(--cyan); color:var(--cyan) }
+button.primary { color:var(--bg); background:var(--cyan); border-color:var(--cyan); font-weight:750 }
+button.primary[aria-pressed=true] { background:var(--gold); border-color:var(--gold) }
+h1,h2,h3,p { margin:0 }
+h1 { font-size:clamp(25px,3vw,36px); font-weight:800; line-height:1.3; letter-spacing:-.03em }
+h2 { font-size:20px; line-height:1.4 }
+h3 { font-size:15px; font-weight:650 }
+strong { font-weight:700 }
+output,.num { font-family:var(--mono); font-variant-numeric:tabular-nums }
+output { font-size:18px; font-weight:700; color:var(--ink) }
+.cyan { color:var(--cyan) }
+.gold { color:var(--gold) }
+.blue { color:var(--blue) }
+.small,.caption { color:var(--muted); font-size:13px }
+.caption { font-size:14px; line-height:1.7 }
+.app { width:min(1180px,100%); margin:auto; padding:25px 24px 30px }
+.row,.hero,.stage-head,.control label,.note { display:flex; align-items:center; justify-content:space-between; gap:10px }
+.hero { margin-bottom:20px }
+.eyebrow { display:flex; align-items:center; gap:12px; font-size:13px; letter-spacing:.08em; color:var(--cyan); margin-bottom:8px }
+.eyebrow span { color:var(--muted); border-left:1px solid #40546a; padding-left:12px; line-height:1.15; letter-spacing:.04em }
+#reset { display:flex; gap:7px; align-items:center; background:#0b1e34; padding:8px 14px }
+#reset b { font:22px/1 sans-serif; color:var(--cyan) }
+.tabs,.choices,.metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) }
+.tabs { gap:8px; margin-bottom:18px }
+.tab { text-align:left; padding:13px 16px; display:flex; gap:12px; align-items:center; font-size:16px; font-weight:650; background:#0b1e34; border-radius:10px; color:var(--muted) }
+.tab b { font:500 21px/1 sans-serif }
+.tab[aria-selected=true] { border-color:var(--cyan); background:#71e1ce14; color:var(--ink) }
+.tab[aria-selected=true] b { color:var(--cyan) }
+.short { display:none }
+.panel,.layout,.card,.control { display:grid; min-width:0 }
+.panel,.layout { gap:15px }
+.layout { grid-template-columns:minmax(0,1.74fr) minmax(380px,1fr) }
+.stage,.card,.work { border:1px solid var(--line); border-radius:14px; background:linear-gradient(140deg,var(--panel),#091b30); min-width:0 }
+.stage { display:flex; flex-direction:column; overflow:hidden }
+.stage-head { padding:9px 14px; min-height:57px; font-size:14px; border-bottom:1px solid var(--line); flex-wrap:wrap }
+.legend { display:flex; flex-wrap:wrap; align-items:center; gap:16px; font-size:14px }
+.legend span { display:inline-flex; align-items:center; gap:7px }
+.legend span::before { content:""; display:block; width:9px; height:9px; background:currentColor; border-radius:50% }
+.switch { display:flex; gap:6px }
+.switch button { min-height:40px; padding:7px 11px }
+#views [data-view=arrows]::before { content:"↗"; font:600 16px/1 var(--mono); margin-right:5px }
+#views [data-view=arrows][aria-pressed=false] { background:var(--cyan); color:var(--bg); font-weight:700 }
+#views [data-view=points][aria-pressed=true] { border-color:#4d6a87; background:#1a3550; color:var(--ink) }
+.plot { display:block; width:100%; height:395px; flex:auto; touch-action:none; cursor:grab; background:radial-gradient(ellipse at 48% 46%,#102944,#08172b 67%,#071427) }
+.plot.dragging { cursor:grabbing }
+.metrics { border-top:1px solid var(--line); padding:12px 0; background:#0d243c80 }
+.metric { text-align:center; min-width:0 }
+.metric+.metric { border-left:1px solid var(--line) }
+.metric span { display:block; font-size:13px; color:var(--muted); margin-bottom:5px }
+.metric output { font-size:clamp(20px,2vw,26px); line-height:1.25 }
+.metric small { font:600 15px var(--mono); margin-left:7px; color:var(--gold) }
+.card { padding:18px; gap:12px; align-content:space-between }
+.choices { gap:7px }
+.choices button { padding:9px 3px; font-weight:550 }
+.choices button .num { display:block; font-size:14px; margin-top:4px; font-weight:500 }
+#cups button[aria-pressed=true] { color:var(--gold); border-color:var(--gold); background:#ffcf7812 }
+#inputs button[aria-pressed=true] { color:var(--blue); border-color:var(--blue); background:#79adff16 }
+.control { gap:2px; --accent:var(--cyan) }
+.control label { font-size:15px }
+.control output { color:var(--accent); font-size:19px }
+.control .ends { display:flex; justify-content:space-between; color:var(--muted); font:13px var(--mono) }
+.ingredient { --accent:var(--gold) }
+.rule { border-top:1px solid var(--line); padding-top:12px }
+input[type=range] {
+  width:100%; min-width:0; height:36px; margin:0; border:0; padding:0;
+  appearance:none; -webkit-appearance:none; background:none; touch-action:pan-y;
+  --track:linear-gradient(to right,var(--accent) var(--fill),#2a4662 var(--fill));
+}
+input[type=range]::-webkit-slider-runnable-track { height:6px; border-radius:5px; background:var(--track) }
+input[type=range]::-moz-range-track { height:6px; border-radius:5px; background:var(--track) }
+input[type=range]::-webkit-slider-thumb { appearance:none; width:20px; height:20px; margin-top:-7px; background:var(--accent); border-radius:50%; border:3px solid #10253b; box-shadow:0 0 0 1px var(--accent) }
+input[type=range]::-moz-range-thumb { width:15px; height:15px; background:var(--accent); border-radius:50%; border:3px solid #10253b; box-shadow:0 0 0 1px var(--accent) }
+.note { padding:14px 18px; border:1px solid #71e1ce44; background:#71e1ce09; border-radius:12px; color:#d1e0ee; font-size:15px; line-height:1.7 }
+.note strong { color:var(--cyan) }
+.next { flex:none; background:transparent; border:0; padding:4px; color:var(--cyan); white-space:nowrap; font-weight:650 }
+
+/* Scene controls */
+.camera { display:flex; align-items:center; gap:7px; padding:7px 14px; background:#0b1d32; border-top:1px solid #233c57 }
+.camera .hint { margin-right:auto; display:flex; align-items:center; gap:6px; font-size:13px; color:var(--muted) }
+.camera .hint b { color:var(--cyan); font:22px sans-serif }
+.camera button { font-size:13px; min-height:38px; padding:6px 12px }
+.camera .zoom-step { width:39px; font:20px/1 var(--mono); padding:4px }
+.camera output { font-size:14px; width:46px; text-align:center; font-weight:500 }
+.camera button:disabled { opacity:.45; cursor:default }
+.stage-head .switch button { min-height:39px }
+.choices.two { grid-template-columns:repeat(2,minmax(0,1fr)) }
+#cups button { padding:8px 4px; font-size:14px }
+#cups button .num { display:inline-block; margin:0 0 0 4px; font-size:13px }
+#cups.planar { grid-template-columns:repeat(3,minmax(0,1fr)) }
+#cups.planar button .num { display:block; margin:4px 0 0 }
+.ingredient,.angle-control { grid-template-columns:56px minmax(0,1fr) 68px; gap:10px; align-items:center }
+.ingredient output,.angle-control output { font-size:16px; text-align:right; white-space:nowrap }
+.ingredient label,.angle-control label { font-size:14px }
+.ingredient label .num { color:var(--muted); font-size:13px }
+.ingredient:has(:disabled) { opacity:.5 }
+input:disabled { cursor:default }
+.coordinates { display:grid; gap:5px }
+#tea .caption { font-size:14px }
+#recipe { font-size:clamp(16px,1.7vw,21px) }
+#ratio { font-size:clamp(17px,1.7vw,22px); overflow-wrap:anywhere }
+#ratio.compact { font-size:clamp(12px,1.32vw,17px) }
+#shadow .metrics { grid-template-columns:1fr 1fr 1.2fr 1fr 1fr }
+#shadow .metric output { font-size:22px }
+#shadow .legend span::before { width:15px; height:4px; border-radius:2px }
+#wall { font-size:13px; min-height:38px; padding:6px 9px }
+#wall::before { content:""; display:inline-block; width:10px; height:10px; margin-right:6px; vertical-align:-1px; border:1px solid currentColor; border-radius:2px }
+#wall[aria-pressed=true]::before { background:var(--cyan); box-shadow:inset 0 0 0 2px #0c2038 }
+#templates button { padding:8px 10px; font:600 14px var(--mono) }
+#inputs button { font-size:13px; padding:8px 2px }
+#inputs .num { font-size:13px }
+#ground-eq { font:700 clamp(17px,1.6vw,21px)/1.4 var(--mono); margin-bottom:5px }
+#ground-note { min-height:3.1em; font-size:14px; line-height:1.55 }
+#shadow .card { gap:10px }
+.angle-control { grid-template-columns:91px minmax(0,1fr) 74px; gap:8px }
+.angle-control label { gap:4px }
+.angle-control label span { color:var(--muted); font-size:12px }
+#spin { display:grid; gap:4px }
+#spin h3 { margin-bottom:4px }
+.spin-buttons { display:grid; grid-template-columns:.5fr 2.05fr 1fr; gap:6px; margin-top:3px }
+.spin-buttons button { padding:7px 3px; font-size:13px; white-space:nowrap }
+.work { display:grid; grid-template-columns:1.16fr 1.84fr .95fr; align-items:center; padding:15px 0 }
+.work>div { padding:0 16px; min-width:0 }
+.work>div+div { border-left:1px solid var(--line) }
+.work .num { font-size:16px; line-height:1.65; font-weight:600; overflow-wrap:anywhere }
+.work p { margin-bottom:6px }
+.work span { white-space:nowrap; display:inline-block }
+.work .answer { font-size:25px; font-weight:750 }
+#rotation-eq { font-size:15px }
+#rotation-sum { color:var(--ink) }
+#patterns { grid-template-columns:repeat(4,minmax(0,1fr)) }
+#patterns button { min-height:44px }
+#pixels .plot { height:370px }
+#pixels .card { gap:12px }
+#pixels .stage-head .legend span::before { width:12px; height:12px; border-radius:3px }
+.neutral { color:#b8c4d5 }
+.score { font-size:29px }
+#patch { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin-top:9px }
+.tile { border-radius:7px; min-height:57px; padding:6px 8px; background:var(--tint); border-color:var(--edge); font-family:var(--mono) }
+.tile[aria-pressed=true] { border-color:var(--cyan); background:var(--tint); box-shadow:inset 0 0 0 1px var(--cyan) }
+.tile .row { gap:3px }
+.tile b { color:var(--col); font-size:16px }
+.tile .index { font-size:12px; color:#b9cde2 }
+.tile .calculation { display:block; color:#deecfa; font-size:13px; margin-top:1px; white-space:nowrap }
+.tile.negative { --tint:#79adff13; --edge:#79adff55; --col:var(--blue) }
+.tile.zero { --tint:#afc6dc10; --edge:#afc6dc40; --col:#cad7e5 }
+.tile.positive { --tint:#ffcf7815; --edge:#ffcf7855; --col:var(--gold) }
+#selected-title,.level label { font-size:14px }
+#level-value,#mix-scale-out { font-size:17px }
+.level { gap:0 }
+.mix-controls { display:grid; gap:4px }
+.dashboard { display:grid; grid-template-columns:1.1fr 1fr; gap:15px; align-items:center }
+.dashboard .num { display:block; font-size:13px }
+.dashboard output { font-size:22px }
+.bar { height:10px; overflow:hidden; background:#243e58; border-radius:5px; margin:9px 0 }
+#power { height:100%; background:var(--cyan); border-radius:inherit }
+.dial { text-align:center; position:relative }
+#meter { display:block; width:100%; height:90px }
+#mix-angle { display:block; font-size:19px; line-height:1.1; margin:0 auto }
+#mix-times,#ref-angle { font-size:14px; margin-left:3px }
+.dashboard h3 { font-size:14px }
+#warning { display:block }
+#warning .gold { color:var(--gold) }
+#mix-note { font-size:14px; line-height:1.6; padding:11px 16px; border-top:1px solid var(--line); color:#d2e2f1 }
+#mix-note strong { color:var(--cyan) }
+#mix-total { font-size:27px }
+#pixels .metric output:not(#mix-total) { font-size:22px }
+@media(min-width:931px) and (max-height:840px) {
+  .app { padding-top:16px; padding-bottom:16px }
+  .hero,.tabs { margin-bottom:13px }
+  .eyebrow { margin-bottom:4px }
+  h1 { font-size:32px }
+  .tab { padding-block:10px }
+  .panel { gap:12px }
+  .stage-head { min-height:49px; padding-block:7px }
+  .note { padding-block:9px }
+  .note button { min-height:36px }
+  .metrics { padding:10px 0 }
+  .card { padding:15px 17px; gap:10px }
+  .camera { padding-block:5px }
+  .work { padding-block:10px }
+  .plot { height:350px }
+  #shadow .plot { height:332px }
+  #pixels .plot { height:306px }
+  #pixels .card { gap:9px }
+  #patch { margin-top:6px }
+  .tile { min-height:52px; padding-block:5px }
+}
+@media(max-width:1070px) {
+  .app { padding-inline:17px }
+  .layout { grid-template-columns:minmax(0,1fr) 367px }
+  .card { padding:14px }
+  .stage-head { padding:9px 12px }
+  #views button { font-size:13px; padding-inline:6px }
+  .legend { font-size:13px; gap:10px }
+  .work>div { padding:0 12px }
+  .work .num,#rotation-eq { font-size:14px }
+  .camera .hint .wide { display:none }
+  .work .answer { font-size:21px }
+}
+@media(max-width:930px) {
+  .layout { grid-template-columns:minmax(0,1fr) }
+  .tab { font-size:15px; padding:11px 10px; gap:7px }
+  .card { gap:13px }
+  #tea .card { grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:19px; align-items:center }
+  #tea .coordinates { grid-column:1; grid-row:3/5 }
+  #tea .caption { grid-column:1/-1 }
+  #tea .rule { padding-top:0; border:none }
+  #shadow .card { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:center; column-gap:18px }
+  #spin { grid-column:2; grid-row:1/4; border:none; padding:0 }
+  .work { grid-template-columns:minmax(0,1fr) minmax(0,1.45fr) }
+  .work>div:last-child { grid-column:1/-1; border:0; border-top:1px solid var(--line); display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding-top:9px; margin-top:10px }
+  .work>div:last-child p { margin-bottom:0 }
+  #pixels .card { grid-template-columns:1fr 1fr; column-gap:18px; align-items:center }
+  .pixel-controls { grid-row:1/3 }
+  .dashboard { border:none; padding:0 }
+}
+@media(max-width:760px) {
+  .app { padding:18px 14px 24px }
+  .hero { display:block; position:relative; margin-bottom:16px }
+  .eyebrow { font-size:12px; letter-spacing:.04em; gap:9px; margin-bottom:13px }
+  .eyebrow span { padding-left:9px }
+  #reset { position:absolute; top:-11px; right:0; background:transparent; border:none; padding:6px 0; font-size:13px; gap:4px }
+  #reset b { font-size:19px }
+  h1 { font-size:clamp(21px,6.25vw,28px) }
+  h2 { font-size:18px }
+  .tabs { gap:6px; margin-bottom:13px }
+  .tab { justify-content:center; font-size:14px; padding:11px 2px; gap:5px }
+  .tab b { font-size:17px }
+  .wide { display:none }
+  .short { display:inline }
+  .layout,.panel { gap:12px }
+  #tea .card,#shadow .card,#pixels .card { grid-template-columns:minmax(0,1fr); gap:12px }
+  #tea .coordinates,#spin,.pixel-controls { grid-area:auto }
+  #tea .rule,#spin,.dashboard { padding-top:12px; border-top:1px solid var(--line) }
+  .stage-head { gap:8px; min-height:44px; padding:9px 12px }
+  #views { width:100% }
+  #views button { flex:1 1 auto; padding:7px 3px; min-height:44px }
+  .plot,#pixels .plot { height:clamp(278px,79vw,380px) }
+  .camera { gap:5px; padding:5px 9px }
+  .camera .hint { font-size:12px; gap:3px }
+  .camera .hint b { font-size:16px }
+  .camera button { font-size:13px; padding-inline:8px; min-height:42px }
+  .camera .zoom-step { width:38px; padding:2px }
+  .camera output { font-size:13px; width:39px }
+  .metrics { padding:11px 0 }
+  .metric span { font-size:12px; margin-bottom:3px }
+  .metric output,#pixels .metric output:not(#mix-total) { font-size:18px }
+  #mix-total { font-size:21px }
+  #ratio { font-size:15px }
+  .metric small { font-size:12px; margin-left:3px }
+  #shadow .metric output { font-size:16px }
+  .note { align-items:flex-start; flex-wrap:wrap; padding:12px 14px; gap:4px; font-size:14px }
+  .next { margin-left:auto }
+  .work { grid-template-columns:1fr; padding:0 }
+  .work>div,.work>div:last-child { padding:11px 14px; margin:0 }
+  .work>div+div { border:0; border-top:1px solid var(--line) }
+  .work .num,#rotation-eq { font-size:clamp(13px,3.75vw,16px) }
+  .work p { margin-bottom:3px }
+  #rotation-eq span { white-space:nowrap }
+  input[type=range] { height:42px }
+  #wall { min-height:42px }
+  #templates button { min-height:44px }
+  #patterns { grid-template-columns:repeat(2,1fr) }
+  #patterns button { font-size:13px }
+  #pixels .stage-head h3 { font-size:14px }
+  #pixels .stage-head .legend { font-size:12px }
+  #mix-note { font-size:13px; padding:11px 13px }
+}
+@media(max-width:374px) {
+  .app { padding-inline:10px }
+  .tab { font-size:13px; gap:3px }
+  .camera .hint b,.eyebrow span { display:none }
+  .camera button { padding-inline:5px; font-size:12px }
+  .camera .zoom-step { width:34px }
+  .camera { gap:4px; padding-inline:6px }
+  .card { padding:12px }
+  #cups button,#cups button .num,#inputs button,#inputs .num,#templates button { font-size:12px }
+  #templates button { padding:7px }
+  #views button,.spin-buttons button { font-size:12px }
+  .metric output,#shadow .metric output { font-size:15px }
+  .angle-control { grid-template-columns:86px minmax(0,1fr) 70px; gap:6px }
+  .tile { padding:5px 4px }
+  .tile .calculation { font-size:12px }
+  .dashboard { gap:7px }
+  #mix-times,#ref-angle { font-size:13px }
+}
+@media(prefers-reduced-motion:reduce) { * { transition:none!important } }
+
+.lesson-topbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;background:#101d30;border-bottom:1px solid #22344d;position:sticky;top:0;z-index:30}
+.lesson-left{display:flex;align-items:center;gap:10px;min-width:0}
+.lesson-back{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-size:14px;font-weight:600;color:#71e1ce;padding:6px 12px;border-radius:999px;white-space:nowrap;border:1px solid #2b4865;background:#17263c}
+.lesson-back:hover{opacity:.88;text-decoration:none}
+.lesson-badge{font-size:13px;color:#a9bad0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ver-switch{display:inline-flex;align-items:center;gap:4px;padding:3px;border-radius:999px;border:1px solid #2b4865;background:#091628}
+.ver-pill{text-decoration:none;font-size:13px;font-weight:700;padding:5px 12px;border-radius:999px;white-space:nowrap;color:#a9bad0;transition:all .14s ease}
+.ver-pill:hover{color:#f1f5ff;text-decoration:none}
+.ver-pill.active{background:#71e1ce;color:#06152a}
+@media(max-width:680px){.lesson-topbar{padding:8px 10px}.lesson-badge{display:none}.ver-pill{font-size:12px;padding:4px 10px}}
+</style>
+</head>
+<body>
+<header class="lesson-topbar">
+  <div class="lesson-left">
+    <a class="lesson-back" href="./">← 返回互动列表</a>
+    <span class="lesson-badge">第 07 期加餐 · 为什么能把一排数字画成箭头？</span>
+  </div>
+  <nav class="ver-switch" aria-label="切换 2D 或 3D 版本">
+    <a class="ver-pill" href="./numbers-to-arrows.html">2D 平面版</a><span class="ver-pill active" aria-current="page">3D 立体版</span>
+  </nav>
+</header>
+<main class="app">
+  <header class="hero">
+    <div>
+      <div class="eyebrow">AI 原理小课 / 07 番外<span>3D 立体版</span></div>
+      <h1>为什么能把一排数字画成箭头？</h1>
+    </div>
+    <button id="reset"><b aria-hidden="true">↺</b>重置本步</button>
+  </header>
+  <nav class="tabs" role="tablist" aria-label="三步看懂点积">
+    <button class="tab" id="tab-tea" role="tab" aria-selected="true" aria-controls="tea">
+      <b>①</b><span class="wide">散点变成 3D 箭头</span><span class="short">立体箭头</span>
+    </button>
+    <button class="tab" id="tab-shadow" role="tab" aria-selected="false" aria-controls="shadow" tabindex="-1">
+      <b>②</b><span class="wide">影子与零分玻璃墙</span><span class="short">影子与墙</span>
+    </button>
+    <button class="tab" id="tab-pixels" role="tab" aria-selected="false" aria-controls="pixels" tabindex="-1">
+      <b>③</b><span class="wide">9 根亮度柱与 9 维方向</span><span class="short">9 维箭头</span>
+    </button>
+  </nav>
+  <noscript>请在浏览器中启用 JavaScript。全部演示都能离线运行。</noscript>
+
+  <section id="tea" class="panel" role="tabpanel" aria-labelledby="tab-tea">
+    <div class="layout">
+      <div class="stage">
+        <div class="stage-head">
+          <div class="legend"><span class="cyan">中杯基准</span><span class="gold">这杯奶茶</span></div>
+          <div class="switch" id="views" role="group" aria-label="画法">
+            <button data-view="points">只看 3D 散点</button>
+            <button data-view="arrows">从原点拉出 3D 箭头</button>
+          </div>
+        </div>
+        <canvas id="graph" class="plot" tabindex="0" aria-label="茶、奶、糖三条轴组成的玻璃坐标盒" aria-describedby="camera-help"></canvas>
+        <div class="metrics">
+          <div class="metric"><span>茶 ∶ 奶 ∶ 糖</span><output id="ratio" class="gold"></output></div>
+          <div class="metric"><span>箭头长度</span><output id="tea-length"></output><small id="cup-times"></small></div>
+          <div class="metric"><span>与中杯的夹角</span><output id="tea-angle" class="cyan"></output></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row"><h2>奶茶配方</h2><output id="recipe" class="gold"></output></div>
+        <div class="choices two" id="modes" role="group" aria-label="配方维数">
+          <button data-mode="3">3D 奶茶加糖</button>
+          <button data-mode="2">2D 同款 (Z=0)</button>
+        </div>
+        <div class="choices two" id="cups" role="group" aria-label="奶茶预设">
+          <button data-cup="medium">中杯 <span class="num"></span></button>
+          <button data-cup="large">大杯翻倍 <span class="num"></span></button>
+          <button data-cup="swap">改配方 <span class="num"></span></button>
+          <button data-cup="sweet">多加糖 <span class="num"></span></button>
+        </div>
+        <div class="coordinates">
+          <div class="control ingredient">
+            <label for="tea-x">茶 <span class="num">X</span></label>
+            <input type="range" id="tea-x" min="0" max="8" step="0.1" value="6">
+            <output id="tea-x-out" for="tea-x"></output>
+          </div>
+          <div class="control ingredient">
+            <label for="tea-y">奶 <span class="num">Y</span></label>
+            <input type="range" id="tea-y" min="0" max="5" step="0.1" value="4">
+            <output id="tea-y-out" for="tea-y"></output>
+          </div>
+          <div class="control ingredient">
+            <label for="tea-z">糖 <span class="num">Z</span></label>
+            <input type="range" id="tea-z" min="0" max="4" step="0.1" value="2">
+            <output id="tea-z-out" for="tea-z"></output>
+          </div>
+        </div>
+        <div class="control rule">
+          <label for="tea-scale">整杯同比例缩放<output id="tea-scale-out"></output></label>
+          <input type="range" id="tea-scale" min="0.5" max="2.5" step="0.05" value="2">
+          <div class="ends"><span>0.5×</span><span id="tea-base"></span><span>2.5×</span></div>
+        </div>
+        <p class="caption" id="tea-hint"></p>
+      </div>
+    </div>
+    <div class="note">
+      <p id="tea-note" aria-live="polite"></p>
+      <button class="next" data-next="shadow">下一步 · 看影子 →</button>
+    </div>
+  </section>
+
+  <section id="shadow" class="panel" role="tabpanel" aria-labelledby="tab-shadow" hidden>
+    <div class="layout">
+      <div class="stage">
+        <div class="stage-head">
+          <div class="legend"><span class="cyan">模板 a</span><span class="blue">输入 b</span><span class="gold">影子</span></div>
+          <button id="wall" aria-pressed="true">零分玻璃墙</button>
+        </div>
+        <canvas id="space" class="plot" tabindex="0" aria-label="模板、输入、垂线、影子和零分玻璃墙" aria-describedby="camera-help"></canvas>
+        <div class="metrics">
+          <div class="metric"><span>模板长</span><output id="length-a" class="cyan"></output></div>
+          <div class="metric"><span>输入长</span><output id="length-b" class="blue"></output></div>
+          <div class="metric"><span>夹角</span><output id="ab-angle"></output></div>
+          <div class="metric"><span>影子</span><output id="projection" class="gold"></output></div>
+          <div class="metric"><span>点积</span><output id="dot" class="gold"></output></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row">
+          <h2>贴地模板 a</h2>
+          <div class="switch" id="templates" role="group" aria-label="模板长度">
+            <button data-length="1">[1, 0, 0]</button><button data-length="3">[3, 0, 0]</button>
+          </div>
+        </div>
+        <div class="choices" id="inputs" role="group" aria-label="输入箭头 b">
+          <button data-input="flat">斜箭头 <span class="num">[4, 3, 0]</span></button>
+          <button data-input="space">3D 斜箭头 <span class="num">[4, 2, 3]</span></button>
+          <button data-input="wall">垂直零分墙 <span class="num">[0, 3, 4]</span></button>
+        </div>
+        <div>
+          <div id="ground-eq"></div>
+          <p class="caption" id="ground-note"></p>
+        </div>
+        <div id="spin" class="rule">
+          <h3>旋转整座 3D 网格</h3>
+          <div class="control angle-control">
+            <label for="yaw">水平转角<span>Yaw</span></label>
+            <input type="range" id="yaw" min="0" max="360" step="0.01" value="0">
+            <output id="yaw-out"></output>
+          </div>
+          <div class="control angle-control">
+            <label for="pitch">俯仰转角<span>Pitch</span></label>
+            <input type="range" id="pitch" min="-90" max="90" step="0.01" value="0">
+            <output id="pitch-out"></output>
+          </div>
+          <div class="spin-buttons">
+            <button id="flat" aria-label="网格回到 0°">0°</button>
+            <button id="example">转到 36.87° (视频同款)</button>
+            <button class="primary" id="play" aria-pressed="false">播放旋转</button>
+          </div>
+          <p class="small">拖画布只换观察位置。拉滑块才会改变箭头坐标。</p>
+        </div>
+      </div>
+    </div>
+    <div class="work">
+      <div>
+        <p class="small">转动网格后的坐标</p>
+        <div id="rot-a" class="num cyan"></div>
+        <div id="rot-b" class="num blue"></div>
+      </div>
+      <div>
+        <p class="small" id="precision"></p>
+        <div class="num" id="rotation-eq"></div>
+        <div class="num" id="rotation-sum"></div>
+      </div>
+      <div>
+        <p class="small">模板长度 × 影子 = 点积</p>
+        <div class="num" id="shadow-eq"></div>
+      </div>
+    </div>
+    <div class="note">
+      <p id="shadow-note"></p>
+      <button class="next" data-next="pixels">下一步 · 调亮度 →</button>
+    </div>
+  </section>
+
+  <section id="pixels" class="panel" role="tabpanel" aria-labelledby="tab-pixels" hidden>
+    <div class="choices" id="patterns" role="group" aria-label="亮度预设">
+      <button data-pattern="right50">右列 50</button>
+      <button data-pattern="right100">右列 100（整体翻倍）</button>
+      <button data-pattern="top">上边一排亮</button>
+      <button data-pattern="left">左列 100</button>
+    </div>
+    <div class="layout">
+      <div class="stage">
+        <div class="stage-head">
+          <h3>3 × 3 立体调音台</h3>
+          <div class="legend"><span class="blue">左列 -1</span><span class="neutral">中列 0</span><span class="gold">右列 +1</span></div>
+        </div>
+        <canvas id="mixer" class="plot" tabindex="0" aria-label="可点选的九根亮度柱。也可使用九格按钮选择。" aria-describedby="camera-help"></canvas>
+        <div class="metrics">
+          <div class="metric"><span>9 维长度</span><output class="cyan" id="mix-length"></output></div>
+          <div class="metric"><span>与模板的夹角</span><output id="mix-angle-summary"></output></div>
+          <div class="metric"><span>点积总分</span><output class="gold" id="mix-total"></output></div>
+        </div>
+        <p id="mix-note" aria-live="polite"></p>
+      </div>
+      <div class="card">
+        <div class="pixel-controls">
+          <div class="row"><h2>9 格亮度 × 竖边模板</h2><span class="small">点选一格</span></div>
+          <div id="patch" role="group" aria-label="逐格亮度、权重和贡献"></div>
+        </div>
+        <div class="mix-controls">
+          <div class="control level">
+            <label for="level"><span id="selected-title"></span><output id="level-value"></output></label>
+            <input id="level" type="range" min="0" max="100" step="1" value="50">
+          </div>
+          <div class="control level">
+            <label for="mix-scale">9 根柱子同比例缩放<output id="mix-scale-out"></output></label>
+            <input id="mix-scale" type="range" min="0.5" max="2" step="0.1" value="1">
+            <div class="ends"><span>0.5×</span><span>2.0×</span></div>
+          </div>
+        </div>
+        <div class="dashboard rule">
+          <div>
+            <h3>长度 · 整体亮暗</h3>
+            <div class="bar"><div id="power"></div></div>
+            <p class="small">对比右列 50<output id="mix-times"></output></p>
+            <p class="small">与它的夹角<output id="ref-angle"></output></p>
+          </div>
+          <div class="dial">
+            <h3>方向 · 与竖边模板</h3>
+            <canvas id="meter" aria-hidden="true"></canvas>
+            <output id="mix-angle"></output>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="note" id="warning"><strong>9 维方向 = 9 根柱子的高低配方，</strong><strong class="gold">不是图片里线条朝上下左右！</strong></div>
+  </section>
+</main>
+<p hidden id="camera-help">拖动画面或按方向键转动视角。滚轮或加减键缩放，按 Home 复位视角。</p>
+<script>
+(() => {
+  'use strict';
+
+  const zero=[0,0,0], X=[1,0,0], Y=[0,1,0], Z=[0,0,1];
+  const cups={medium:[3,2,1],large:[6,4,2],swap:[2,3,1],sweet:[1,2,3]};
+  const inputs={flat:[4,3,0],space:[4,2,3],wall:[0,3,4]};
+  const kernel = [-1,0,1, -1,0,1, -1,0,1];
+  const patches = {
+    right50: [0,0,50, 0,0,50, 0,0,50],
+    right100:[0,0,100, 0,0,100, 0,0,100],
+    top:     [100,100,100, 0,0,0, 0,0,0],
+    left:    [100,0,0, 100,0,0, 100,0,0]
+  };
+  const clamp = (n,min,max) => Math.max(min,Math.min(max,n));
+  const round = (n,digits=10) => Number(n.toFixed(digits))+0; // Normalize -0 after rounding.
+  const same = (a,b) => a.every((v,i) => Math.abs(v-b[i]) < 1e-9);
+  const scale = (v,k) => v.map(n => round(n*k));
+  const dot = (a,b) => a.reduce((s,v,i) => s+v*b[i],0);
+  const norm = v => Math.sqrt(dot(v,v));
+  function angle(a,b) {
+    const lengths = norm(a)*norm(b);
+    if (!lengths) return null;
+    const cos = clamp(dot(a,b)/lengths,-1,1);
+    if (Math.abs(cos)<1e-14) return 90;
+    return Math.acos(1-Math.abs(cos) < 1e-14 ? Math.sign(cos) : cos)*180/Math.PI;
+  }
+
+  const add=(a,b)=>a.map((x,i)=>x+b[i]);
+  const sub=(a,b)=>a.map((x,i)=>x-b[i]);
+  const mul=(a,k)=>a.map(x=>x*k);
+  const unit=a=>mul(a,1/(norm(a)||1));
+  const cross=([x,y,z],[u,v,w])=>[y*w-z*v,z*u-x*w,x*v-y*u];
+  const lerp=(a,b,t)=>add(a,mul(sub(b,a),t));
+  const radians=deg=>deg*Math.PI/180;
+  const identity=v=>v;
+  function recipeFor(key,planar) {
+    const [x,y,z]=cups[key];
+    return [x,y,planar?0:z];
+  }
+  // The model rotates first around local Y (lifting X), then around world Z.
+  // The exact 3-4-5 example uses the unrounded sine and cosine, not the label.
+  function modelRotation(yaw,pitch) {
+    const [c,s]=yaw===36.87 ? [4/5,3/5] : [Math.cos(radians(yaw)),Math.sin(radians(yaw))];
+    const cp=Math.cos(radians(pitch)), sp=Math.sin(radians(pitch));
+    return ([x,y,z])=>{
+      const q=cp*x-sp*z;
+      return [q*c-y*s,q*s+y*c,sp*x+cp*z];
+    };
+  }
+  function shadowValues(length,b,yaw,pitch) {
+    const rotate=modelRotation(yaw,pitch);
+    const a1=rotate([length,0,0]), b1=rotate(b);
+    const terms=a1.map((v,i)=>v*b1[i]);
+    const total=round(terms.reduce((sum,n)=>sum+n,0));
+    return {rotate,a1,b1,terms,total,shadow:round(total/norm(a1)),angle:angle(a1,b1)};
+  }
+  function mixValues(v) {
+    return {
+      terms:v.map((n,i)=>round(n*kernel[i])), total:round(dot(v,kernel)),
+      size:norm(v), angle:angle(v,kernel), reference:angle(v,patches.right50)
+    };
+  }
+
+  const $ = id => document.getElementById(id);
+  const all = selector => Array.from(document.querySelectorAll(selector));
+  const fixed = (n,digits=2) => round(n,digits).toFixed(digits);
+  const fmt = (n,digits=3) => String(round(n,digits));
+  const pair = (v,format=n=>fmt(n)) => '['+v.map(n=>format(n)).join(', ')+']';
+  const factor = (n,format=fmt) => Number(format(n))<0 ? '('+format(n)+')' : format(n);
+  const signed = n => (n>0?'+':'')+fmt(n);
+  const degreesText = a => a===null ? '无方向' : fixed(a)+'°';
+  const put = (id,text) => {
+    if ($(id).textContent!==text) $(id).textContent=text;
+  };
+  function setRange(el,value) {
+    el.value=value;
+    const span=Number(el.max)-Number(el.min);
+    el.style.setProperty('--fill',100*(Number(el.value)-Number(el.min))/span+'%');
+  }
+  function pressed(el,flag) { el.setAttribute('aria-pressed',String(flag)); }
+  function choose(selector,test) {
+    all(selector).forEach(button=>pressed(button,test(button.dataset)));
+  }
+
+  function ratio(v) {
+    const values=v.map(x=>Math.round(x*1000));
+    const gcd=(a,b)=>b ? gcd(b,a%b) : a;
+    const g=values.reduce(gcd);
+    if (!g) return '—';
+    const compact=values.map(n=>n/g);
+    return compact.join(' ∶ ').length>15 ? values.map(n=>fmt(n/1000)).join('∶') : compact.join(' ∶ ');
+  }
+  const colors = {
+    ink:'#edf5ff', muted:'#a4b8cc', cyan:'#71e1ce', gold:'#ffcf78', blue:'#79adff',
+    grid:'#1d324a', axis:'#6485a6', paper:'#0b1424'
+  };
+  const mono='Consolas, "Liberation Mono", monospace';
+  const sans='"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif';
+  function surface(id) {
+    const node=$(id), w=node.clientWidth, h=node.clientHeight;
+    const dpi=window.devicePixelRatio||1;
+    const cw=Math.round(w*dpi), ch=Math.round(h*dpi);
+    if (node.width!==cw || node.height!==ch) { node.width=cw; node.height=ch; }
+    const ctx=node.getContext('2d');
+    ctx.setTransform(cw/w,0,0,ch/h,0,0);
+    ctx.clearRect(0,0,w,h);
+    ctx.lineCap='round';
+    ctx.lineJoin='round';
+    return {ctx,w,h};
+  }
+  function path(ctx,points,color,width=1,dash=[]) {
+    ctx.beginPath();
+    points.forEach(([x,y],i)=>i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+    ctx.lineWidth=width; ctx.strokeStyle=color;
+    ctx.setLineDash(dash); ctx.stroke(); ctx.setLineDash([]);
+  }
+  function circle(ctx,[x,y],r,fill,stroke,width=1) {
+    ctx.beginPath(); ctx.arc(x,y,r,0,2*Math.PI);
+    if (fill) { ctx.fillStyle=fill; ctx.fill(); }
+    if (stroke) { ctx.lineWidth=width; ctx.strokeStyle=stroke; ctx.stroke(); }
+  }
+  function text(ctx,value,[x,y],color,size=14,align='center',family=sans,bold=500) {
+    ctx.font=bold+' '+size+'px '+family;
+    ctx.fillStyle=color; ctx.textAlign=align; ctx.textBaseline='middle';
+    ctx.fillText(value,x,y);
+  }
+  function arrow(ctx,[x,y],[u,v],color,width=4,head=14) {
+    const len=Math.hypot(u-x,v-y);
+    if (len<1) return;
+    const tip=Math.min(head,len*.55);
+    ctx.save(); ctx.translate(x,y); ctx.rotate(Math.atan2(v-y,u-x));
+    path(ctx,[[0,0],[len-tip*.65,0]],color,Math.min(width,len/3));
+    ctx.beginPath(); ctx.moveTo(len,0); ctx.lineTo(len-tip,-tip*.48);
+    ctx.lineTo(len-tip*.77,0); ctx.lineTo(len-tip,tip*.48); ctx.closePath();
+    ctx.fillStyle=color; ctx.fill(); ctx.restore();
+  }
+
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const defaults={
+    graph:{az:22,el:28}, space:{az:26,el:33}, mixer:{az:-24,el:39}
+  };
+  const cameras={};
+  let current='tea', tea, rig, mix;
+  let hits=[];
+  function newCamera(id) { return {...defaults[id],zoom:1}; }
+  function corners(x,y,z) {
+    return x.flatMap(i=>y.flatMap(j=>z.map(k=>[i,j,k])));
+  }
+  const tone=(hex,brightness,alpha=1)=>{
+    const rgb=[1,3,5].map(i=>clamp(Math.round(parseInt(hex.slice(i,i+2),16)*brightness),0,255));
+    return 'rgba('+rgb.join(',')+','+alpha+')';
+  };
+  function polygon(ctx,points,fill,edge,width=1) {
+    ctx.beginPath();
+    for (const [x,y] of points) ctx.lineTo(x,y);
+    ctx.closePath();
+    if (fill) { ctx.fillStyle=fill; ctx.fill(); }
+    if (edge) { ctx.strokeStyle=edge; ctx.lineWidth=width; ctx.stroke(); }
+  }
+
+  // Only the renderer reads the camera. Changing it cannot affect a calculation.
+  // The two vector diagrams use an orthographic lens. The mixer uses perspective.
+  function scene(id,bounds,transform=identity,center=zero,distance=Infinity) {
+    const {ctx,w,h}=surface(id), camera=cameras[id];
+    const az=radians(camera.az), el=radians(camera.el);
+    const right=[Math.cos(az),Math.sin(az),0];
+    const eye=[Math.sin(az)*Math.cos(el),-Math.cos(az)*Math.cos(el),Math.sin(el)];
+    const up=cross(eye,right);
+    const toward=v=>dot(transform(v),eye);
+    function cameraPoint(v) {
+      const q=transform(sub(v,center)), d=dot(q,eye), k=1/(1-d/distance);
+      return [dot(q,right)*k,-dot(q,up)*k,d];
+    }
+    const corners2D=bounds.map(cameraPoint);
+    const xs=corners2D.map(p=>p[0]), ys=corners2D.map(p=>p[1]);
+    const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+    const padX=id==='mixer'?36:w<500?64:106, padY=id==='mixer'?29:68;
+    const fit=Math.min((w-padX)/(maxX-minX||1),(h-padY)/(maxY-minY||1));
+    const px=fit*camera.zoom;
+    const cx=w/2-px*(minX+maxX)/2, cy=h/2-px*(minY+maxY)/2;
+    const project=v=>{
+      const [x,y,z]=cameraPoint(v);
+      return [cx+px*x,cy+px*y,z];
+    };
+    const queue=[], labels=[], avoid=[], segments=[], reserved=[];
+    let layer=0;
+    const setLayer=n=>{ layer=n; };
+    const enqueue=(depth,draw,face=null)=>queue.push({layer,depth,draw,face});
+    const depthOf=ps=>ps.reduce((sum,p)=>sum+p[2],0)/ps.length;
+    function face(vertices,fill,edge=null,width=1,offset=0,index=null) {
+      const ps=vertices.map(project);
+      enqueue(depthOf(ps)+offset,()=>polygon(ctx,ps,fill,edge,width),index===null?null:{ps,index});
+    }
+    function line(a,b,color,width=1,dash=[],offset=0) {
+      const ps=[project(a),project(b)];
+      enqueue(depthOf(ps)+offset,()=>path(ctx,ps,color,width,dash));
+    }
+    function light(point,color,radius) {
+      const p=project(point);
+      enqueue(p[2],()=>{
+        const grad=ctx.createRadialGradient(p[0],p[1],0,p[0],p[1],radius);
+        grad.addColorStop(0,color+'39'); grad.addColorStop(1,color+'00');
+        circle(ctx,p,radius,grad);
+      });
+    }
+    function bead(point,color,r=7,halo=true) {
+      const p=project(point);
+      enqueue(p[2]+.03,()=>{
+        if (halo) {
+          circle(ctx,p,r+7,color+'1c',color+'66',1);
+          circle(ctx,p,r+3,null,color+'88',1);
+        }
+        const shine=ctx.createRadialGradient(p[0]-r*.3,p[1]-r*.45,0,p[0],p[1],r);
+        shine.addColorStop(0,'#ffffff'); shine.addColorStop(.37,color); shine.addColorStop(1,tone(color,.63));
+        circle(ctx,p,r,shine,'#081326',1.1);
+      });
+    }
+    function mark(p,value,color,preferred=[1,-1],plain=false) {
+      const anchor=project(p);
+      labels.push({anchor,value,color,preferred,plain});
+      avoid.push(anchor);
+    }
+    function protect(a,b) { segments.push([project(a),project(b)]); }
+    function paint(afterFaces) {
+      // Painter's algorithm. Keep the visible face order for subsequent hit testing.
+      queue.sort((a,b)=>a.layer-b.layer || a.depth-b.depth);
+      for (const op of queue) op.draw();
+      if (id==='mixer') hits=queue.filter(op=>op.face).map(op=>op.face);
+      if (afterFaces) afterFaces();
+      drawLabels(ctx,w,h,labels,avoid,segments,reserved);
+    }
+    return {ctx,w,h,px,right,up,project,toward,face,line,light,bead,mark,protect,enqueue,setLayer,reserved,paint};
+  }
+
+  // Labels face the viewer. Prefer short leader lines, reserving each label's box.
+  function drawLabels(ctx,w,h,labels,anchors,segments,used) {
+    const clearance=([x,y],r)=>Math.hypot(Math.max(r.x-x,0,x-r.x-r.w),Math.max(r.y-y,0,y-r.y-r.h));
+    for (const {anchor:p,value,color,preferred,plain} of labels) {
+      if (p[0]<-14||p[1]<-14||p[0]>w+14||p[1]>h+14) continue;
+      const size=w<500?12:plain?13:14;
+      const font='600 '+size+'px '+mono+','+sans;
+      ctx.font=font;
+      const bw=ctx.measureText(value).width+(plain?6:16),bh=size+(plain?6:13);
+      const dirs=[preferred,[0,-1],[1,0],[-1,0],[0,1],[1,-1],[-1,-1],[-1,1],[1,1]];
+      let best,low=Infinity;
+      for(const gap of [plain?10:17,36,63,92]) {
+        for(const [i,[u,v]] of dirs.entries()) {
+          const x=p[0]+u*(bw/2+gap)-bw/2, y=p[1]+v*(bh/2+gap)-bh/2;
+          const box={x:clamp(x,5,w-bw-5),y:clamp(y,5,h-bh-5),w:bw,h:bh};
+          let cost=i+gap*.55+(Math.abs(box.x-x)+Math.abs(box.y-y))*.7;
+          for (const b of used) {
+            if (b.x<box.x+bw+4 && b.x+b.w+4>box.x && b.y<box.y+bh+3 && b.y+b.h+3>box.y) cost+=10000;
+          }
+          for (const pt of anchors) cost+=Math.max(0,(plain?9:14)-clearance(pt,box))*34;
+          for (const [a,b] of segments) {
+            const dx=b[0]-a[0],dy=b[1]-a[1];
+            for(let j=0;j<=16;j++) if(clearance([a[0]+dx*j/16,a[1]+dy*j/16],box)<5) { cost+=75; break; }
+          }
+          if (cost<low) { low=cost; best=box; }
+        }
+        if (low<25) break;
+      }
+      if (low>=10000) continue;
+      used.push(best);
+      const {x,y}=best;
+      const nearest=[clamp(p[0],x,x+bw),clamp(p[1],y,y+bh)];
+      if (!plain || clearance(p,best)>21) path(ctx,[p,nearest],color+'99',1);
+      if (!plain) {
+        ctx.beginPath(); ctx.roundRect(x,y,bw,bh,6);
+        ctx.fillStyle='#08192ef5'; ctx.fill();
+        ctx.strokeStyle=color+'88'; ctx.lineWidth=1; ctx.stroke();
+      }
+      ctx.fillStyle=color; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineWidth=3;
+      ctx.strokeStyle=colors.paper;
+      if (plain) ctx.strokeText(value,x+bw/2,y+bh/2);
+      ctx.fillText(value,x+bw/2,y+bh/2);
+    }
+  }
+
+  // A sheet is tessellated so translucent glass can pass in front of or behind
+  // the arrows as the camera crosses an edge.
+  function sheet(s,base,u,v,nu,nv,fill,grid,border) {
+    const p=(i,j)=>add(base,add(mul(u,i/nu),mul(v,j/nv)));
+    for (let i=0;i<nu;i++) for(let j=0;j<nv;j++) {
+      const a=p(i,j), b=p(i+1,j), c=p(i+1,j+1), d=p(i,j+1);
+      s.face([a,b,c,d],fill,null,0,-.015);
+      s.line(a,b,j===0?border:grid,j===0?1.25:.82);
+      s.line(a,d,i===0?border:grid,i===0?1.25:.82);
+      if (j===nv-1) s.line(d,c,border,1.25);
+      if (i===nu-1) s.line(b,c,border,1.25);
+    }
+  }
+  function shaft(s,from,to,color,thickness=1) {
+    const axis=sub(to,from), length=norm(axis);
+    if (length*s.px<2) return;
+    const dir=unit(axis), u=unit(cross(dir,Math.abs(dir[2])<.9?Z:X)), v=cross(dir,u);
+    const base=Math.min(4.4,s.w*.01)*thickness/s.px;
+    const radius=Math.min(length*.1,base);
+    const headLength=Math.min(length*.44,radius*5.3), neck=sub(to,mul(dir,headLength));
+    const n=16;
+    const ring=Array.from({length:n},(_,i)=>{
+      const t=i*2*Math.PI/n;
+      return add(mul(u,Math.cos(t)),mul(v,Math.sin(t)));
+    });
+    const point=(p,i,r)=>add(p,mul(ring[i%n],r));
+    // Split long shafts to sort them against the glass grid and the other shaft.
+    const parts=Math.max(1,Math.ceil(length*s.px/20));
+    const shade=vec=>clamp(.72+.31*s.toward(vec)+.23*vec[2]-.13*vec[0],.53,1.28);
+    for(let i=0;i<n;i++) {
+      const normal=unit(add(ring[i],ring[(i+1)%n]));
+      const lit=tone(color,shade(normal));
+      if (s.toward(normal)>0) {
+        for(let j=0;j<parts;j++) {
+          const a=lerp(from,neck,j/parts),b=lerp(from,neck,(j+1)/parts);
+          s.face([point(a,i,radius),point(a,i+1,radius),point(b,i+1,radius),point(b,i,radius)],lit,lit,.72);
+        }
+      }
+      const coneColor=tone(color,shade(normal)*1.12);
+      s.face([point(neck,i,radius*2.42),point(neck,i+1,radius*2.42),to],coneColor,coneColor,.68);
+    }
+    if (s.toward(dir)<0) s.face(ring.map(r=>add(neck,mul(r,radius*2.42))),tone(color,.71));
+    s.protect(from,to);
+  }
+  function arcBetween(s,a,b,r,color) {
+    if (!norm(a)||!norm(b)) return;
+    const u=unit(a),v=unit(b);
+    if (dot(u,v)>.9999) return;
+    let prev=mul(u,r);
+    for(let i=1;i<=24;i++) {
+      const next=mul(unit(lerp(u,v,i/24)),r);
+      s.face([zero,prev,next],color+'22');
+      s.line(prev,next,color,1.8,[],.02);
+      prev=next;
+    }
+  }
+  function glassBox(s,extents,planar) {
+    const [x,y,z]=extents, floor='#62a4ce38', rim='#78b6de88';
+    const steps=n=>n<=10?n:Math.ceil(n/Math.ceil(n/10));
+    sheet(s,zero,mul(X,x),mul(Y,y),steps(x),steps(y),'#398dba1a',floor,rim);
+    if (!planar) {
+      const backX=s.toward(X)>0?0:x,backY=s.toward(Y)>0?0:y;
+      sheet(s,[backX,0,0],mul(Y,y),mul(Z,z),steps(y),steps(z),'#6fded30b','#87ddf124',rim);
+      sheet(s,[0,backY,0],mul(X,x),mul(Z,z),steps(x),steps(z),'#79adff0e','#79adff33',rim);
+      const front=[x-backX,y-backY,z];
+      s.line([front[0],front[1],0],front,'#95dbff52',1,[4,5]);
+      s.line([backX,front[1],z],front,'#95dbff58',1,[4,5]);
+      s.line([front[0],backY,z],front,'#95dbff58',1,[4,5]);
+    }
+    const axes=[X,Y,Z];
+    for (let i=0;i<(planar?2:3);i++) {
+      const end=mul(axes[i],extents[i]), color=i===2?'#9ac6ff':'#c1d5eb';
+      s.line(zero,end,color,1.8,[],.01);
+      for(let j=1;j<=steps(extents[i]);j++) {
+        const p=s.project(mul(end,j/steps(extents[i])));
+        s.enqueue(p[2]+.01,()=>circle(s.ctx,p,1.65,color));
+      }
+      s.mark(end,['X 茶','Y 奶','Z 糖'][i],color,[[1,0],[0,-1],[0,-1]][i],true);
+    }
+    s.mark(zero,'0',colors.muted,[-1,1],true);
+  }
+  function drawTea() {
+    const v=scale(tea.base,tea.k), ref=recipeFor('medium',tea.planar);
+    const [x,y,z]=tea.extent;
+    const s=scene('graph',corners([0,x],[0,y],[0,tea.planar?0:z]));
+    glassBox(s,tea.extent,tea.planar);
+    const samePoint=same(ref,v);
+    const a=mul(ref,tea.reveal),b=mul(v,tea.reveal);
+    if (tea.reveal>0) {
+      if (v[2]>0 && (v[0] || v[1])) {
+        const floor=[b[0],b[1],0];
+        s.line(floor,b,colors.gold+'d0',1.55,[4,5],.1);
+        s.bead(floor,colors.gold,3.5,false);
+        s.line(zero,floor,colors.gold+'77',1,[4,5],.03);
+      }
+      if (angle(ref,v)===0) {
+        // Collinear arrows share one shaft. Keep the shorter arrowhead visible.
+        const larger=norm(b)>=norm(a);
+        const near=larger?a:b,far=larger?b:a;
+        const shortColor=larger?colors.cyan:colors.gold, longColor=larger?colors.gold:colors.cyan;
+        s.setLayer(1);
+        s.line(zero,far,longColor+'66',s.w<500?10:13);
+        s.setLayer(2);
+        shaft(s,zero,near,shortColor);
+        if (!samePoint) shaft(s,near,far,longColor);
+      } else {
+        shaft(s,zero,a,colors.cyan);
+        shaft(s,zero,b,colors.gold);
+        arcBetween(s,a,b,Math.min(norm(a),norm(b))*.53,colors.blue);
+      }
+    }
+    s.bead(zero,colors.ink,4.5,false);
+    const radius=8-4.5*tea.reveal;
+    if (!samePoint) {
+      s.light(ref,colors.cyan,27);
+      s.bead(ref,colors.cyan,radius,tea.reveal<.9);
+    }
+    s.light(v,colors.gold,32);
+    s.bead(v,colors.gold,radius+.5,tea.reveal<.9);
+    const name=samePoint?'两杯重合':same(v,recipeFor('large',tea.planar))?'大杯':'这杯';
+    s.mark(v,name+' '+pair(v),colors.gold,[0,-1]);
+    if (!samePoint) s.mark(ref,'中杯 '+pair(ref),colors.cyan,[0,1]);
+    s.paint();
+  }
+
+  // The readout uses the room's axes. Only an orbit of the camera moves this key.
+  function fixedAxes(s) {
+    const o=[66,77],labels=[],anchors=[];
+    const axes=[X,Y,Z].map((v,i)=>({dx:dot(s.right,v),dy:-dot(s.up,v),name:'XYZ'[i]}));
+    for (const {dx,dy,name} of axes) {
+      const p=[o[0]+dx*30,o[1]+dy*30];
+      arrow(s.ctx,o,p,'#81a7cc',1.8,6);
+      anchors.push(p);
+      const preferred=Math.abs(dx)>Math.abs(dy)?[Math.sign(dx),0]:[0,Math.sign(dy)||-1];
+      labels.push({anchor:p,value:name,color:'#b8cfe8',preferred,plain:true});
+    }
+    circle(s.ctx,o,3,colors.ink);
+    drawLabels(s.ctx,132,139,labels,[...anchors,o],anchors.map(p=>[o,p]),[{x:0,y:0,w:132,h:24}]);
+    text(s.ctx,'固定坐标轴',[o[0],17],colors.muted,12);
+    s.reserved.push({x:0,y:0,w:132,h:139});
+  }
+  function drawRig() {
+    const {length,b,yaw,pitch,wall}=rig;
+    const rotate=modelRotation(yaw,pitch);
+    const a=[length,0,0],foot=[b[0],0,0];
+    const bounds=[...corners([-3,5],[-2,4],[0]),...corners([0],[-2,4],[5]), ...Object.values(inputs)];
+    const s=scene('space',bounds,rotate);
+    if (s.w>=640 && cameras.space.zoom<=1.15) fixedAxes(s);
+    sheet(s,[-3,-2,0],[8,0,0],[0,6,0],8,6,'#4484c11c','#6bace356','#82bcea9c');
+    if (wall) {
+      const onWall=b[0]===0;
+      sheet(s,[0,-2,0],[0,6,0],[0,0,5],6,5,onWall?'#46e6da32':'#56e0e81e','#6cf2e367','#71e1cef0');
+      s.mark([0,1.2,5],'零分墙',colors.cyan,[0,-1]);
+    }
+    s.line([-3,0,0],[5,0,0],'#8eb9d5cc',1.8);
+    s.line([0,-2,0],[0,4,0],'#80b3ceaf',1.4);
+    s.line(zero,[0,0,5],'#9fc7f0ac',1.3,[4,4]);
+    // Lay the broad projection stripe on the grid, then draw the narrow template on it.
+    s.setLayer(1);
+    if (b[0]) {
+      s.face([zero,foot,b],'#ffcf7819');
+      s.line(foot,b,colors.gold,2,[5,5],.09);
+      const v=mul(unit(sub(b,foot)),.36),u=[-.36,0,0],corner=add(add(foot,u),v);
+      s.line(add(foot,u),corner,colors.gold,1.6,[],.08);
+      s.line(corner,add(foot,v),colors.gold,1.6,[],.08);
+      s.protect(foot,b);
+      const spread=s.w<500?12:15;
+      s.line(zero,foot,colors.gold+'30',spread+7,[],-.05);
+      s.line(zero,foot,colors.gold,spread,[],-.03);
+      s.setLayer(2);
+      s.bead(foot,colors.gold,5,false);
+      s.mark(mul(foot,.8),'影子 '+fmt(b[0]),colors.gold,[0,1]);
+    } else {
+      s.light(zero,colors.gold,32);
+      const p=s.project(zero);
+      s.enqueue(.15,()=>circle(s.ctx,p,10,null,colors.gold,2));
+      s.mark(zero,'影子 0',colors.gold,[0,1]);
+      const v=mul(unit(b),.46),u=[.46,0,0],corner=add(v,u);
+      s.line(u,corner,colors.gold,1.7);s.line(v,corner,colors.gold,1.7);
+    }
+    arcBetween(s,a,b,1.04,'#b5d5f8');
+    s.setLayer(3);
+    shaft(s,zero,a,colors.cyan,.9);
+    shaft(s,zero,b,colors.blue);
+    s.bead(zero,colors.ink,4,false);
+    s.light(b,colors.blue,28);
+    s.mark(a,'a',colors.cyan,[0,1]);
+    s.mark(b,'b',colors.blue,[1,-1]);
+    s.paint();
+  }
+
+  const tileColors=['#79adff','#a9bdd5','#ffcf78'];
+  const mixCenter=[0,0,1.6], lens=18;
+  function brightnessScale(s,base,maxHeight) {
+    // Project graduations through the same lens as the column tops.
+    const [x,y]=base.reduce((a,b)=>s.project(a)[0]<s.project(b)[0]?a:b);
+    const ticks=Array.from({length:5},(_,i)=>{
+      const [u,v]=s.project([x,y,.07+i*maxHeight/4]);
+      return [u-12,v];
+    });
+    const left=Math.min(...ticks.map(p=>p[0]));
+    const [bottom,top]=[ticks[0][1],ticks[4][1]];
+    if (bottom-top<90 || left<34 || top<11 || bottom>s.h-9) return;
+    path(s.ctx,ticks,'#567698',1);
+    ticks.forEach(([u,v],i)=>{
+      path(s.ctx,[[u-4,v],[u+3,v]],'#799ab9');
+      text(s.ctx,String(i*50),[u-9,v],colors.muted,11,'right',mono);
+      s.reserved.push({x:u-31,y:v-9,w:34,h:18});
+    });
+  }
+  function drawMixer() {
+    const outer=2.12, maxHeight=3.5;
+    const bounds=[...corners([-outer,outer],[-outer,outer],[-.4,0]),
+      ...corners([-1.76,1.76],[-1.76,1.76],[maxHeight])];
+    const s=scene('mixer',bounds,identity,mixCenter,lens);
+    const values=mix.display, captions=[];
+    const selected=mix.selected;
+    const square=(x,y,z,r)=>[[x-r,y-r,z],[x+r,y-r,z],[x+r,y+r,z],[x-r,y+r,z]];
+    brightnessScale(s,square(0,0,0,outer),maxHeight);
+    const normals=[mul(Y,-1),X,Y,mul(X,-1)];
+    // Horizontal strips create the graduated light on each side of a column.
+    function block(x,y,r,bottom,top,color,index,glowing=false) {
+      const lo=square(x,y,bottom,r),hi=square(x,y,top,r);
+      const parts=glowing?Math.max(1,Math.ceil((top-bottom)/.19)):1;
+      for (let j=0;j<4;j++) {
+        const k=(j+1)%4,n=normals[j];
+        if (s.toward(n)*lens<=dot(sub(lo[j],mixCenter),n)) continue;
+        const brightness=[.77,.58,.68,.88][j];
+        for (let a=0;a<parts;a++) {
+          const u=a/parts,v=(a+1)/parts;
+          const p=lerp(lo[j],hi[j],u),q=lerp(lo[k],hi[k],u);
+          const f=lerp(lo[k],hi[k],v),g=lerp(lo[j],hi[j],v);
+          const lit=tone(color,brightness*(glowing ? .58+.64*u : 1));
+          s.face([p,q,f,g],lit,lit,.78,0,index);
+          if (glowing) {
+            s.line(p,g,tone(color,1.25),1.1,[],.012);
+            s.line(q,f,tone(color,.96),.85,[],.012);
+            if (a%3===0 && a) s.line(p,q,'#ffffff38',.7,[],.015);
+          }
+        }
+      }
+      s.setLayer(++layer);
+      const cap=tone(color,glowing?1.19:1);
+      s.face(hi,cap,tone(color,1.25),1,.02,index);
+      return hi;
+    }
+    let layer=0;
+    block(0,0,outer,-.43,-.25,'#213d5e',null);
+    s.setLayer(++layer);
+    block(0,0,outer-.04,-.25,-.19,'#317781',null);
+    s.setLayer(++layer);
+    block(0,0,outer,-.19,-.12,'#173955',null);
+    const topOutline=square(0,0,-.115,outer-.03);
+    s.setLayer(++layer);
+    for(let i=0;i<4;i++) s.line(topOutline[i],topOutline[(i+1)%4],'#6499bc',1.1);
+    // Footprints are disjoint. Paint entire stacks from the farthest to nearest
+    // footprint; sorting tall faces by their centres alone can hide the back row.
+    const stacks=values.map((n,i)=>{
+      const x=(i%3-1)*1.32, y=(1-Math.floor(i/3))*1.32;
+      return {x,y,n,i,depth:Math.hypot(x-lens*s.toward(X),y-lens*s.toward(Y))};
+    });
+    stacks.sort((a,b)=>b.depth-a.depth);
+    for(const {x,y,n,i} of stacks) {
+      s.setLayer(++layer);
+      const col=tileColors[i%3],height=maxHeight*n/200;
+      const chosen=i===selected;
+      const tile=block(x,y,.603,-.115,.055,col,i);
+      const inner=square(x,y,.065,.545);
+      s.face(inner,tone(col,.38),null,0,.04,i);
+      s.setLayer(++layer);
+      const edge=square(x,y,.07,.596);
+      for(let j=0;j<4;j++) {
+        const k=(j+1)%4;
+        s.line(edge[j],edge[k],chosen?colors.cyan:col,chosen?3:1.5,[],.08);
+        s.line(inner[j],inner[k],col,.9,[],.07);
+      }
+      const capZ=.07+height;
+      s.setLayer(++layer);
+      const cap=n?block(x,y,.428,.07,capZ,col,i,true):tile;
+      const at=[x,y,capZ], screen=s.project(at);
+      const face=cap.map(s.project);
+      if (n) {
+        s.setLayer(++layer);
+        s.light(at,col,Math.min(64,s.px*.95));
+        for(let j=0;j<4;j++) s.line(cap[j],cap[(j+1)%4],'#ffffffae',1.3,[],.06);
+      }
+      const label=n?signed(round(n*kernel[i])):signed(kernel[i]);
+      const labelSize=clamp(s.px*(n ? .25 : .33),10,17);
+      const area=Math.abs(face.reduce((sum,p,j)=>{
+        const q=face[(j+1)%4];
+        return sum+p[0]*q[1]-p[1]*q[0];
+      },0))/2;
+      if (area>(label.length+1)*labelSize**2*.92 && labelSize*label.length*.61<s.px*(n ? .94 : 1.12)) {
+        captions.push({i,label,screen,color:n?'#07182b':col,size:labelSize});
+      }
+      if(chosen) {
+        s.mark(at,'p'+(i+1)+' · '+fmt(n),colors.cyan,[1,-1]);
+        const rim=square(x,y,capZ+.006,n ? .43 : .535);
+        for(let j=0;j<4;j++) s.line(rim[j],rim[(j+1)%4],colors.cyan,2.2,[],.12);
+      }
+    }
+    s.paint(()=>{
+      // Use the same nearest-face test as a tap. Suppress a label when a
+      // foreground column covers its centre or either end of the text.
+      for (const {i,label,screen,color,size} of captions) {
+        const [x,y]=screen,rx=size*label.length*.305,ry=size*.41;
+        if (x-rx<0 || x+rx>s.w || y-ry<0 || y+ry>s.h) continue;
+        if (![x-rx,x,x+rx].every(u=>[y-ry,y,y+ry].every(v=>columnAt(u,v)===i))) continue;
+        text(s.ctx,label,screen,color,size,'center',mono,700);
+        s.reserved.push({x:x-rx,y:y-ry,w:2*rx,h:2*ry});
+      }
+    });
+  }
+  function columnAt(x,y) {
+    for (let i=hits.length-1;i>=0;i--) {
+      const {ps,index}=hits[i];
+      let inside=false;
+      for(let j=0,k=ps.length-1;j<ps.length;k=j++) {
+        const [a,b]=ps[j],[c,d]=ps[k];
+        if ((b>y)!==(d>y) && x<(c-a)*(y-b)/(d-b)+a) inside=!inside;
+      }
+      if (inside) return index;
+    }
+    return -1;
+  }
+  function drawMeter(a) {
+    const {ctx,w,h}=surface('meter'),r=Math.min(w/2-30,h-30),x=w/2,y=h-9;
+    const pos=(deg,len)=>[x+len*Math.cos(radians(deg)),y-len*Math.sin(radians(deg))];
+    function arc(deg,color) {
+      ctx.beginPath();ctx.arc(x,y,r,0,-radians(deg),true);
+      ctx.strokeStyle=color;ctx.lineWidth=6;ctx.stroke();
+    }
+    arc(180,'#294866');
+    const color=a===null?colors.muted:a>90?colors.blue:a===90?colors.ink:colors.gold;
+    if (a!==null) arc(a,color);
+    for (let i=0;i<=180;i+=15) path(ctx,[pos(i,r-7),pos(i,r-(i%45?10:14))],colors.axis,1.3);
+    for (const i of [0,90,180]) text(ctx,i+'°',pos(i,r+(i===90?14:15)),colors.muted,10,'center',mono);
+    if (a!==null) {
+      arrow(ctx,[x,y],pos(a,r-7),color,2.6,8);
+      circle(ctx,pos(a,r),5,color,colors.paper,1.6);
+    }
+    circle(ctx,[x,y],4,colors.ink,colors.paper);
+    $('mix-angle').style.color=color;
+  }
+
+  // Lesson state is independent of each scene's observer.
+  let animation=0;
+  const ease=t=>t*t*(3-2*t);
+  function stopMotion() {
+    cancelAnimationFrame(animation);
+    animation=0;
+    pressed($('play'),false);
+    put('play','播放旋转');
+  }
+  function tween(duration,update) {
+    stopMotion();
+    if (reduced.matches) { update(1); return; }
+    const start=performance.now();
+    function tick(now) {
+      const t=clamp((now-start)/duration,0,1);
+      update(ease(t));
+      animation=t<1?requestAnimationFrame(tick):0;
+    }
+    tick(start);
+  }
+  const ingredientIds=['tea-x','tea-y','tea-z'];
+  function chooseCup(key,planar=tea.planar,arrows=tea.arrows) {
+    const large=key==='large';
+    tea={
+      base:recipeFor(large?'medium':key,planar), k:large?2:1,
+      planar, extent:[8,5,4], reveal:arrows?1:0, arrows
+    };
+  }
+  function renderTea() {
+    const {planar,base,k,arrows}=tea, v=scale(base,k);
+    const ref=recipeFor('medium',planar), size=norm(v), times=size/norm(ref), a=angle(ref,v);
+    const parts=ratio(base);
+    $('ratio').classList.toggle('compact',parts.length>12);
+    put('recipe',pair(v)); put('ratio',parts.length>12?parts.replaceAll(' ',''):parts);
+    put('tea-length',fixed(size)); put('cup-times',fmt(times,2)+'×');
+    put('tea-angle',degreesText(a));
+    choose('#modes button',d=>planar===(d.mode==='2'));
+    choose('#views button',d=>arrows===(d.view==='arrows'));
+    $('cups').classList.toggle('planar',planar);
+    for (const button of all('#cups button')) {
+      const key=button.dataset.cup, numbers=recipeFor(key,planar);
+      button.hidden=planar && key==='sweet';
+      button.querySelector('span').textContent=pair(numbers);
+      pressed(button,same(v,numbers));
+    }
+    ingredientIds.forEach((id,i)=>{
+      const input=$(id);
+      input.max=tea.extent[i];
+      input.step=round(v[i],1)===v[i]?'0.1':'any';
+      input.disabled=i===2 && planar;
+      setRange(input,v[i]);
+      put(id+'-out',fmt(v[i]));
+    });
+    setRange($('tea-scale'),k); put('tea-scale-out',fmt(k,2)+'×');
+    put('tea-base','1× = '+pair(base));
+    put('tea-hint',planar?'糖为 0，两根箭头都贴在底面上。切回 3D，看看第三个数怎样把终点抬起来。':
+      '前两个数在底面上定位置。第三个数是糖，沿 Z 轴把终点抬高 '+fmt(v[2])+' 格。');
+    let note;
+    if (!size) note='<strong>这杯还在原点。</strong> 长度为 0，没有方向。先加一点茶或奶。';
+    else if (!arrows) note='<strong>每个点代表一杯奶茶。</strong> 试试从同一个原点拉线，看看两杯的配方一样吗？';
+    else if (a===0) note='<strong>夹角 0°，配方相同。</strong> 两根箭头沿同一条射线，这杯的箭头长度是中杯的 '+fmt(times,2)+' 倍。';
+    else if (same(v,recipeFor('swap',planar))) note='<strong>茶和奶互换，长度一样，方向却变了。</strong> '+(planar?'不加糖时偏转 22.62°。':'每杯都加 1 份糖，夹角从 22.62° 变成了 21.79°。');
+    else note='<strong>和中杯相差 '+degreesText(a)+'。</strong> '+(same(v,cups.sweet)?'糖多了，箭头就朝 Z 轴翘起来。':'现在只拉整杯倍数，长度会变，夹角会保持不变。');
+    $('tea-note').innerHTML=note;
+    drawTea();
+  }
+  function revealTea(arrows) {
+    const start=tea.reveal, end=arrows?1:0;
+    tea.arrows=arrows;
+    renderTea();
+    tween(590,t=>{tea.reveal=start+(end-start)*t;drawTea();});
+  }
+  function setDimension(planar) {
+    if (tea.planar===planar) return;
+    stopMotion();
+    const key=all('#cups button').find(el=>el.getAttribute('aria-pressed')==='true')?.dataset.cup;
+    if (key && key!=='sweet') chooseCup(key,planar);
+    else {
+      tea.planar=planar;
+      tea.base=[tea.base[0],tea.base[1],planar?0:1];
+      tea.reveal=tea.arrows?1:0;
+    }
+    resetView('graph');
+    renderTea();
+  }
+  function editIngredient(i,n) {
+    stopMotion();
+    tea.base=scale(tea.base,tea.k);
+    tea.base[i]=round(n,1);
+    tea.k=1; tea.reveal=tea.arrows?1:0;
+    renderTea();
+  }
+
+  function renderRig() {
+    const {b,length,wall}=rig;
+    choose('#templates button',d=>Number(d.length)===length);
+    choose('#inputs button',d=>same(inputs[d.input],b));
+    pressed($('wall'),wall);
+    $('ground-eq').innerHTML='<span class="cyan">'+length+'×'+b[0]+'</span> + <span class="blue">0×'+b[1]+' + 0×'+b[2]+'</span> = <span class="gold">'+(length*b[0])+'</span>';
+    const onWall=b[0]===0;
+    $('ground-note').innerHTML=onWall?
+      '转动前，墙上的点第一项都是 <strong class="gold">0</strong>。沿墙走多远、抬多高，影子都缩在原点。':
+      '转动前，模板沿 X 轴。Y 和 Z 都乘 <strong class="blue">0</strong>，只剩影子 <strong class="gold">'+b[0]+'</strong>。';
+    $('shadow-note').innerHTML=onWall?
+      '<strong>整面墙都得 0 分。</strong> 墙和模板一起转，输入箭头始终与模板垂直，夹角始终是 90°。':
+      '<strong>点积 = 模板长度 × 影子。</strong> 把坐标架转斜，三项乘积会变，长度、夹角、影子和总分都不变。';
+    renderRotation();
+  }
+  function renderRotation() {
+    const {length,b,yaw,pitch}=rig;
+    const {a1,b1,terms,total,shadow,angle:a}=shadowValues(length,b,yaw,pitch);
+    setRange($('yaw'),yaw);setRange($('pitch'),pitch);
+    put('yaw-out',fmt(yaw,2)+'°');put('pitch-out',fmt(pitch,2)+'°');
+    pressed($('flat'),yaw===0 && pitch===0);
+    pressed($('example'),yaw===36.87 && pitch===0 && length===3 && same(b,inputs.flat));
+    put('length-a',fmt(norm(a1),2));put('length-b',fmt(norm(b1),2));
+    put('ab-angle',degreesText(a));put('projection',fmt(shadow));put('dot',fixed(total));
+    put('rot-a',"a' = "+pair(a1,n=>fmt(n,2)));put('rot-b',"b' = "+pair(b1,n=>fmt(n,2)));
+    const precise=[...a1,...b1,...terms].every(n=>Math.abs(n-round(n,2))<1e-9);
+    put('precision',precise?'三对数字分别相乘，再相加':'显示到小数点后两位，按原值计算');
+    const factors=a1.map((x,i)=>'<span>'+fixed(x)+'×'+factor(b1[i],fixed)+'</span>');
+    $('rotation-eq').innerHTML=factors.join(' + ');
+    const partials=terms.map((n,i)=>i?factor(n,fixed):fixed(n));
+    $('rotation-sum').innerHTML='= '+partials.join(' + ')+' = <span class="gold">'+fixed(total)+'</span>';
+    $('shadow-eq').innerHTML=length+' × '+fmt(shadow)+' = <span class="answer gold">'+fixed(total)+'</span>';
+    drawRig();
+  }
+  function showExample() {
+    const yaw=rig.yaw,pitch=rig.pitch;
+    rig.length=3;rig.b=inputs.flat;rig.wall=true;
+    renderRig();
+    const delta=(36.87-yaw+540)%360-180;
+    tween(800,t=>{
+      rig.yaw=t===1?36.87:(yaw+delta*t+360)%360;
+      rig.pitch=(1-t)*pitch;
+      renderRotation();
+    });
+  }
+  function playRig() {
+    if ($('play').getAttribute('aria-pressed')==='true') { stopMotion();return; }
+    stopMotion();
+    pressed($('play'),true);put('play','暂停旋转');
+    let last=performance.now(),theta=0;
+    const from=rig.yaw, tilt=rig.pitch;
+    function tick(now) {
+      theta+=clamp(now-last,0,70)*(reduced.matches ? .01 : .025);
+      last=now;
+      rig.yaw=(from+theta)%360;
+      rig.pitch=tilt*Math.cos(radians(theta))+(58-Math.abs(tilt)*.55)*Math.sin(radians(theta));
+      rig.pitch=clamp(rig.pitch,-90,90);
+      renderRotation();
+      animation=requestAnimationFrame(tick);
+    }
+    animation=requestAnimationFrame(tick);
+  }
+
+  const tiles=kernel.map((weight,i)=>{
+    const el=document.createElement('button');
+    el.className='tile '+['negative','zero','positive'][weight+1];
+    el.innerHTML='<span class="row"><span class="index">p'+(i+1)+'</span><b></b></span><span class="calculation"></span>';
+    el.addEventListener('click',()=>selectPixel(i));
+    $('patch').append(el);
+    return {el,product:el.querySelector('b'),calc:el.querySelector('.calculation')};
+  });
+  function selectPixel(i) {
+    stopMotion();
+    mix.selected=i;
+    renderMix();
+  }
+  function showPattern(key) {
+    const start=mix.display;
+    mix.base=patches[key].slice();mix.k=1;
+    mix.selected=key==='left'?0:2;
+    tween(490,t=>{
+      const frame=mix.base.map((n,i)=>Math.round(start[i]+(n-start[i])*t));
+      renderMix(frame);
+    });
+  }
+  function renderMix(frame) {
+    const target=scale(mix.base,mix.k);
+    const v=frame||target;
+    mix.display=v;
+    const {selected:i,k}=mix;
+    const data=mixValues(v);
+    const {size,total,terms,angle:a,reference}=data;
+    choose('#patterns button',d=>same(target,patches[d.pattern]));
+    tiles.forEach(({el,product,calc},j)=>{
+      product.textContent=signed(terms[j]);
+      calc.textContent=fmt(v[j])+(fmt(v[j]).length>3?'×':' × ')+factor(kernel[j],signed);
+      el.setAttribute('aria-label','p'+(j+1)+'，亮度 '+fmt(v[j])+' 乘 '+kernel[j]+' 得 '+signed(terms[j]));
+      pressed(el,i===j);
+    });
+    // The source levels are 0..100. The physical columns reserve the entire 0..200 range.
+    $('level').max=round(100*k);$('level').step=k;
+    setRange($('level'),v[i]);
+    put('selected-title','p'+(i+1)+' · 第 '+(Math.floor(i/3)+1)+' 行第 '+(i%3+1)+' 列亮度');
+    put('level-value',fmt(v[i]));
+    setRange($('mix-scale'),k);
+    put('mix-scale-out',fixed(k,1)+'×');
+    put('mix-length',fixed(size,1)); put('mix-total',signed(total));
+    put('mix-angle',degreesText(a)); put('mix-angle-summary',degreesText(a));
+    put('mix-times',fmt(size/norm(patches.right50),2)+'×');
+    put('ref-angle',degreesText(reference));
+    $('power').style.width=(100*size/600)+'%';
+    let note;
+    if (!size) note='所有柱子都降到 0，箭头没有长度，也就没有方向。';
+    else if (reference===0) note=same(v,patches.right100)?
+      '<strong>50 → 100，点积 +150 → +300。</strong> 长度翻倍，和右列 50 的夹角仍是 0°。':
+      '底砖标权重，柱顶标这一格的得分。<strong>一起调高右列三根柱子</strong>，看看 45° 会不会变。';
+    else if (total===0) note=(same(v,patches.top)?'上排的 -100 和 +100 刚好抵消。':'左右两列的总亮度相等。')+'<strong>夹角 90°</strong>，就像落在零分玻璃墙上。';
+    else note=total<0?'左列更亮，<strong>影子朝反方向</strong>，点积为负。':'右列更亮，<strong>影子顺着模板的方向</strong>，点积为正。';
+    if ($('mix-note').innerHTML!==note) $('mix-note').innerHTML=note;
+    drawMeter(a);drawMixer();
+  }
+
+  const sceneFor={tea:'graph',shadow:'space',pixels:'mixer'};
+  const draw={graph:drawTea,space:drawRig,mixer:drawMixer};
+  const toolbars={};
+  function requestScene(id) {
+    if (cameras[id].pending) return;
+    cameras[id].pending=true;
+    requestAnimationFrame(()=>{
+      cameras[id].pending=false;
+      if ($(id).clientWidth) draw[id]();
+    });
+  }
+  function syncCamera(id) {
+    const {zoom,el}=cameras[id], bar=toolbars[id];
+    bar.querySelector('output').textContent=Math.round(zoom*100)+'%';
+    bar.querySelector('.minus').disabled=zoom<=.65;
+    bar.querySelector('.plus').disabled=zoom>=1.65;
+    pressed(bar.querySelector('.top'),el===90);
+  }
+  function resetView(id) {
+    cameras[id]=newCamera(id);
+    if (id==='graph' && tea?.planar) Object.assign(cameras[id],{az:0,el:90});
+    syncCamera(id);
+  }
+  function orbit(id,az,el) {
+    const c=cameras[id];
+    c.az=((az%360)+360)%360;
+    c.el=clamp(el,id==='mixer'?12:5,90);
+    syncCamera(id);
+    requestScene(id);
+  }
+  function zoomBy(id,step) {
+    const c=cameras[id];
+    c.zoom=clamp(round(c.zoom+step,2),.65,1.65);
+    syncCamera(id);
+    requestScene(id);
+  }
+  function installCamera(canvas) {
+    const id=canvas.id;
+    const bar=document.createElement('div');
+    bar.className='camera';
+    bar.innerHTML='<span class="hint"><b aria-hidden="true">⟳</b>拖动转视角<span class="wide"> · 滚轮缩放</span></span>'+
+      '<button class="top" title="从正上方看，复按返回斜视">俯视</button>'+
+      '<button class="zoom-step minus" aria-label="缩小视角">−</button>'+
+      '<output aria-label="缩放比例">100%</output>'+
+      '<button class="zoom-step plus" aria-label="放大视角">+</button>'+
+      '<button class="restore">复位视角</button>';
+    canvas.after(bar);
+    toolbars[id]=bar;
+    resetView(id);
+    bar.querySelector('.restore').addEventListener('click',()=>{resetView(id);requestScene(id);});
+    bar.querySelector('.minus').addEventListener('click',()=>zoomBy(id,-.1));
+    bar.querySelector('.plus').addEventListener('click',()=>zoomBy(id,.1));
+    bar.querySelector('.top').addEventListener('click',()=>{
+      const {az,el}=defaults[id];
+      if (cameras[id].el===90) orbit(id,az,el);
+      else orbit(id,0,90);
+    });
+    let drag=null;
+    canvas.addEventListener('pointerdown',e=>{
+      if (drag || e.button!==0) return;
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,az:cameras[id].az,el:cameras[id].el,moved:false};
+      canvas.setPointerCapture(e.pointerId);
+      canvas.classList.add('dragging');
+    });
+    canvas.addEventListener('pointermove',e=>{
+      if (!drag || e.pointerId!==drag.id) return;
+      const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+      if (!drag.moved && Math.hypot(dx,dy)<4) return;
+      drag.moved=true;
+      orbit(id,drag.az-dx*360/Math.max(360,canvas.clientWidth),drag.el+dy*.36);
+    });
+    function release(e) {
+      if (!drag || e.pointerId!==drag.id) return;
+      if (!drag.moved && id==='mixer' && e.type==='pointerup') {
+        const rect=canvas.getBoundingClientRect();
+        const index=columnAt(e.clientX-rect.left,e.clientY-rect.top);
+        if (index>=0) selectPixel(index);
+      }
+      canvas.classList.remove('dragging');
+      drag=null;
+    }
+    for (const event of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(event,release);
+    canvas.addEventListener('wheel',e=>{
+      e.preventDefault();
+      zoomBy(id,-Math.sign(e.deltaY)*.08);
+    },{passive:false});
+    canvas.addEventListener('keydown',e=>{
+      const {az,el}=cameras[id];
+      switch(e.key) {
+        case 'ArrowLeft': orbit(id,az-8,el);break;
+        case 'ArrowRight':orbit(id,az+8,el);break;
+        case 'ArrowUp':orbit(id,az,el+6);break;
+        case 'ArrowDown':orbit(id,az,el-6);break;
+        case '+':case '=':zoomBy(id,.1);break;
+        case '-':zoomBy(id,-.1);break;
+        case 'Home':resetView(id);requestScene(id);break;
+        default:return;
+      }
+      e.preventDefault();
+    });
+  }
+
+  function bind(group,fn) {
+    all('#'+group+' button').forEach(button=>button.addEventListener('click',()=>fn(button.dataset)));
+  }
+  bind('views',d=>revealTea(d.view==='arrows'));
+  bind('modes',d=>setDimension(d.mode==='2'));
+  bind('cups',d=>{stopMotion();chooseCup(d.cup);renderTea();});
+  ingredientIds.forEach((id,i)=>{
+    $(id).addEventListener('input',e=>editIngredient(i,Number(e.target.value)));
+  });
+  $('tea-scale').addEventListener('input',e=>{
+    stopMotion();
+    tea.k=Number(e.target.value);
+    tea.arrows=true; tea.reveal=1;
+    // Fit the full range once so the box doesn't shrink as the arrow grows.
+    tea.extent=[8,5,4].map((n,i)=>Math.max(n,Math.ceil(tea.base[i]*2.5)));
+    renderTea();
+  });
+  bind('templates',d=>{stopMotion();rig.length=Number(d.length);renderRig();});
+  bind('inputs',d=>{
+    stopMotion();rig.b=inputs[d.input];
+    if (d.input==='wall') rig.wall=true;
+    renderRig();
+  });
+  $('wall').addEventListener('click',()=>{rig.wall=!rig.wall;renderRig();});
+  for(const id of ['yaw','pitch']) $(id).addEventListener('input',e=>{
+    stopMotion();rig[id]=Number(e.target.value);renderRotation();
+  });
+  $('flat').addEventListener('click',()=>{stopMotion();rig.yaw=0;rig.pitch=0;renderRotation();});
+  $('example').addEventListener('click',showExample);
+  $('play').addEventListener('click',playRig);
+  bind('patterns',d=>showPattern(d.pattern));
+  $('level').addEventListener('input',e=>{
+    stopMotion();
+    mix.base[mix.selected]=clamp(Math.round(Number(e.target.value)/mix.k),0,100);
+    renderMix();
+  });
+  $('mix-scale').addEventListener('input',e=>{stopMotion();mix.k=Number(e.target.value);renderMix();});
+
+  const tabs=all('.tab');
+  const render={tea:renderTea,shadow:renderRig,pixels:renderMix};
+  function reset() {
+    stopMotion();
+    if (current==='tea') chooseCup('large',false,true);
+    if (current==='shadow') rig={length:1,b:inputs.flat,yaw:0,pitch:0,wall:true};
+    if (current==='pixels') mix={base:patches.right50.slice(),k:1,selected:2};
+    resetView(sceneFor[current]);
+    render[current]();
+  }
+  function selectTab(id) {
+    stopMotion();
+    tea.reveal=tea.arrows?1:0;
+    current=id;
+    for(const tab of tabs) {
+      const name=tab.getAttribute('aria-controls'),active=name===id;
+      tab.setAttribute('aria-selected',String(active));
+      tab.tabIndex=active?0:-1;
+      $(name).hidden=!active;
+    }
+    if ((id==='shadow' && !rig) || (id==='pixels' && !mix)) reset();
+    else render[id]();
+  }
+  tabs.forEach((tab,i)=>{
+    tab.addEventListener('click',()=>selectTab(tab.getAttribute('aria-controls')));
+    tab.addEventListener('keydown',e=>{
+      const next={ArrowLeft:(i+2)%3,ArrowRight:(i+1)%3,Home:0,End:2}[e.key];
+      if (next===undefined) return;
+      e.preventDefault();tabs[next].focus();tabs[next].click();
+    });
+  });
+  all('.next').forEach(button=>button.addEventListener('click',()=>{
+    selectTab(button.dataset.next);
+    $('tab-'+current).focus({preventScroll:true});
+    window.scrollTo(0,0);
+  }));
+  $('reset').addEventListener('click',reset);
+  function finishMotion() {
+    stopMotion();
+    tea.reveal=tea.arrows?1:0;
+    render[current]();
+  }
+  document.addEventListener('visibilitychange',()=>{if (document.hidden) finishMotion();});
+  reduced.addEventListener('change',finishMotion);
+  const resize=new ResizeObserver(entries=>{
+    for (const {target} of entries) {
+      if (!target.clientWidth) continue;
+      if (target.id==='meter') drawMeter(angle(mix.display,kernel));
+      else requestScene(target.id);
+    }
+  });
+  all('.plot').forEach(installCamera);
+  reset();
+  all('canvas').forEach(canvas=>resize.observe(canvas));
+  if (!reduced.matches) {
+    tea.reveal=0;
+    tween(1050,t=>{tea.reveal=clamp((t-.12)/.88,0,1);drawTea();});
+  }
+})();
+</script>
+</body>
+</html>
